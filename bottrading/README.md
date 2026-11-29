@@ -21,7 +21,7 @@ Activos: BTCUSDT, ETHUSDT, SOLUSDT, ADAUSDT. El capital inicial (50,000 USDT) se
 
 ```
 backend/app/     agent.py (ciclo) · mexc.py · features.py · model.py · llm.py · risk.py · paper.py · db.py · main.py (API) · backtest.py
-backend/tests/   43 pruebas (los 9 escenarios de error, riesgo, simulador, API, alineación con el notebook)
+backend/tests/   pruebas automáticas (los 9 escenarios de error, riesgo, simulador, API, migraciones, alineación con el notebook)
 frontend/        React + TypeScript + Vite
 config/risk.yaml  límites de riesgo, costos, deslizamiento y reglas por par (el LLM no puede cambiarlos)
 models/          <SIMBOLO>/{scaler.pkl, features.json, model.pkl | model.keras}
@@ -70,7 +70,7 @@ Escribe la API key en la pantalla de entrada (queda solo en memoria; nunca en va
 - **Ejecución:** la señal emitida al cierre de *t* se ejecuta al precio de mercado actual (≈ apertura de *t+1*) más el deslizamiento supuesto. En la repetición histórica se usa la apertura real de *t+1*.
 - **Repetición (replay):** *Repetir últimos 20 días* corre el mismo ciclo sobre velas históricas, en un modo separado (`mode='replay'`) y marcado como tal; sirve para demostrar ≥20 ciclos sin esperar 20 días.
 - **Detener ≠ liquidar:** *Detener* bloquea órdenes nuevas y deja la posición visible. *Liquidar posiciones* es una acción explícita y aparte.
-- **Límites** (en `config/risk.yaml`): exposición total máxima, pérdida máxima por vela diaria en un símbolo (al alcanzarla se bloquean las órdenes hasta reanudar manualmente), antigüedad máxima del dato, tamaño mínimo y paso de cantidad por par.
+- **Límites** (en `config/risk.yaml`): exposición total máxima, pérdida máxima por vela diaria en un símbolo (al alcanzarla se bloquean las **compras** hasta reanudar manualmente; las **ventas siguen permitidas** porque reducen el riesgo), antigüedad máxima del dato, tamaño mínimo y paso de cantidad por par.
 - **Supuestos documentados:** costo 0.0 % (MEXC spot, según el protocolo) y deslizamiento de 5 pb por ejecución. `qty_step` y `min_notional` son valores de ejemplo: **verifícalos** en la documentación de MEXC.
 
 ## Los 9 errores exigidos y dónde se demuestran
@@ -96,6 +96,20 @@ python ../scripts/compare_strategies.py --steps 30 --no-llm
 ```
 Reporta rendimiento neto, drawdown máximo, Win Rate (no definido si no hay operaciones cerradas), operaciones, costos, latencia del LLM y acciones rechazadas. Las posiciones se liquidan al último cierre con costo de venta en las tres estrategias. Evalúa si el LLM aporta valor; no se espera que mejore.
 
+## Resultados (cifras reales, sin maquillar)
+
+| Medición | Valor | Fuente |
+|---|---|---|
+| RMSE en VA de la regresión lineal (BTCUSDT) | 0.02227 | `scripts/export_baseline.py` |
+| RMSE en VA de pronosticar cero (BTCUSDT) | 0.02218 | `scripts/export_baseline.py` |
+| Repetición 6–25 nov 2026, agente con LLM | −10.9 % | `POST /api/replay/run` (20 velas × 4 pares) |
+| Comprar y mantener, mismo periodo | −21.9 % | mismas velas y deslizamiento |
+
+**Lectura honesta:** la regresión lineal es un poco **peor** que pronosticar cero en VA, así que sus señales tienen
+poco valor predictivo. Perder menos que comprar y mantener en un mercado que cayó cerca de 21 % no demuestra
+rentabilidad: refleja sobre todo que el bot pasó tiempo en efectivo. El veredicto del modelo frente a la línea base
+pre-registrada se documenta en `docs/MODELO.md`.
+
 ## Seguridad
 - Secretos solo en `.env` del servidor (ignorado por git); `.env.example` sin valores.
 - Todas las rutas `/api/*` (salvo `/api/health`) exigen `X-API-Key` (comparación en tiempo constante). Cambiar configuración, iniciar, detener y el proxy del LLM están protegidos.
@@ -103,7 +117,7 @@ Reporta rendimiento neto, drawdown máximo, Win Rate (no definido si no hay oper
 - Si usas una clave de MEXC solo para lectura, sin permisos de trading ni retiro (los datos públicos no la necesitan).
 
 ## Limitaciones conocidas (pendientes de tu validación)
-- La integración **real** con MEXC y Ollama no se pudo probar desde el entorno donde se generó el código; las pruebas usan dobles. Haz una primera corrida real y revisa el formato de velas contra la documentación vigente de MEXC.
+- La integración real con MEXC (datos públicos) y con Ollama ya se ejecutó en Windows 11 (noviembre de 2026); las pruebas automáticas siguen usando dobles. Con la RTX 3050 hay que fijar `OLLAMA_LLM_LIBRARY=cuda_v12` (el backend CUDA 13 de Ollama falla al cargar).
 - Hasta que entrenes el MLP/LSTM, el modelo del bot es la **regresión lineal de referencia**. La carga de `model.keras` está implementada pero no probada con una red real.
 - El LLM **no usa llamadas a herramientas (function calling)**: recibe un resumen estructurado y de solo lectura. Si tu rúbrica exige herramientas explícitas, es la ampliación natural.
 - La interfaz compila con TypeScript estricto, pero no se revisó visualmente en un navegador.
