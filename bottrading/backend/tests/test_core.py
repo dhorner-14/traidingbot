@@ -154,5 +154,10 @@ def test_risk_exposure_limit_and_daily_loss_halt(risk):
 
 def test_risk_config_validation():
     from app.errors import ConfigError
+    base = dict(initial_capital=1, symbols=["A"], slippage_bps=0, max_position_fraction=1.0, max_total_exposure=0.9,
+                max_daily_loss=0.05, max_data_age_hours=36, symbol_rules={"A": None})
+    RiskConfig(**base).validate()                                             # válida
     with pytest.raises(ConfigError):
-        RiskConfig(1, ["A"], 0, 0, 2.0, 0.9, 0.05, 36, {}).validate()
+        RiskConfig(**{**base, "max_position_fraction": 2.0}).validate()      # fuera de (0, 1]
+    with pytest.raises(ConfigError):
+        RiskConfig(**{**base, "taker_fee_rate": 0.1}).validate()             # 10 %: parece porcentaje

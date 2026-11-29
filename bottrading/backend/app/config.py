@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import os
 import re
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, field, asdict, replace
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -27,24 +27,50 @@ class SymbolRule:
 class RiskConfig:
     initial_capital: float
     symbols: list
-    fee_rate: float
     slippage_bps: float
     max_position_fraction: float
     max_total_exposure: float
     max_daily_loss: float
     max_data_age_hours: float
     symbol_rules: dict = field(default_factory=dict)
+    # Costos (WP-1). Con un perfil predefinido, maker/taker salen del perfil; con "personalizado", de risk.yaml.
+    cost_profile: str = "academico"
+    maker_fee_rate: float = 0.001
+    taker_fee_rate: float = 0.001
+    spread_bps: float = 0.0               # medio spread por lado
 
     @property
     def sleeve_capital(self) -> float:
         return self.initial_capital / len(self.symbols)
 
+    @property
+    def fee_rate(self) -> float:
+        """Compatibilidad con el campo anterior: comisión de una orden de mercado (taker)."""
+        return self.taker_fee_rate
+
+    def costs(self):
+        from .costs import CostModel
+        return CostModel.from_risk(self)
+
+    def with_profile(self, profile: str) -> "RiskConfig":
+        """Copia con otro perfil de costos (para la corrida de sensibilidad). No modifica la configuración vigente."""
+        from .costs import profile_rates
+        maker, taker = profile_rates(profile)
+        return replace(self, cost_profile=profile, maker_fee_rate=maker, taker_fee_rate=taker)
+
     def validate(self):
+        from .costs import COST_PROFILES, CUSTOM_PROFILE
         if self.initial_capital <= 0 or not self.symbols:
             raise ConfigError("risk.yaml: initial_capital debe ser > 0 y symbols no puede estar vacío.")
-        for name in ("fee_rate", "slippage_bps"):
+        for name in ("maker_fee_rate", "taker_fee_rate", "slippage_bps", "spread_bps"):
             if getattr(self, name) < 0:
                 raise ConfigError(f"risk.yaml: {name} no puede ser negativo.")
+        for name in ("maker_fee_rate", "taker_fee_rate"):
+            if getattr(self, name) >= 0.05:
+                raise ConfigError(f"risk.yaml: {name}={getattr(self, name)} parece un porcentaje; usa fracción (0.001 = 0.1 %).")
+        if self.cost_profile not in COST_PROFILES and self.cost_profile != CUSTOM_PROFILE:
+            raise ConfigError(f"risk.yaml: cost_profile {self.cost_profile!r} desconocido; "
+                              f"opciones: {sorted(COST_PROFILES) + [CUSTOM_PROFILE]}.")
         for name in ("max_position_fraction", "max_total_exposure", "max_daily_loss"):
             v = getattr(self, name)
             if not (0 < v <= 1):
@@ -58,6 +84,43 @@ class RiskConfig:
     def to_dict(self):
         return asdict(self)
 
+    def to_yaml_dict(self) -> dict:
+        """Lo que se guarda en risk.yaml: con un perfil predefinido no se escriben las tasas (salen del perfil)."""
+        from .costs import COST_PROFILES
+        d = asdict(self)
+        if self.cost_profile in COST_PROFILES:
+            d.pop("maker_fee_rate"), d.pop("taker_fee_rate")
+        return d
+
+
+def _resolve_costs(raw: dict):
+    """Normaliza los campos de costos de risk.yaml (modifica `raw`).
+
+    - `cost_profile` predefinido → maker/taker del perfil (no se permiten tasas explícitas contradictorias).
+    - `cost_profile: personalizado` → `maker_fee_rate` y `taker_fee_rate` explícitos.
+    - Alias legado `fee_rate` (sin perfil) → perfil personalizado con maker = taker = fee_rate.
+    """
+    from .costs import COST_PROFILES, CUSTOM_PROFILE
+    legacy = raw.pop("fee_rate", None)
+    maker, taker = raw.pop("maker_fee_rate", None), raw.pop("taker_fee_rate", None)
+    profile = raw.pop("cost_profile", None)
+    if profile is None:
+        profile = CUSTOM_PROFILE if (legacy is not None or maker is not None or taker is not None) else "academico"
+    if profile in COST_PROFILES:
+        pm, pt = COST_PROFILES[profile]
+        if (maker is not None and maker != pm) or (taker is not None and taker != pt) or legacy is not None:
+            raise ConfigError(f"risk.yaml: con cost_profile={profile!r} las comisiones salen del perfil; quita "
+                              "maker_fee_rate/taker_fee_rate/fee_rate o usa cost_profile: personalizado.")
+        maker, taker = pm, pt
+    elif profile == CUSTOM_PROFILE:
+        maker = maker if maker is not None else legacy
+        taker = taker if taker is not None else legacy
+        if maker is None or taker is None:
+            raise ConfigError("risk.yaml: con cost_profile: personalizado define maker_fee_rate y taker_fee_rate.")
+    raw.update(cost_profile=profile, maker_fee_rate=float(maker if maker is not None else 0.0),
+               taker_fee_rate=float(taker if taker is not None else 0.0))
+    raw.setdefault("spread_bps", 0.0)
+
 
 def load_risk(path: Path | None = None) -> RiskConfig:
     path = Path(path) if path else ROOT / "config" / "risk.yaml"
@@ -66,6 +129,7 @@ def load_risk(path: Path | None = None) -> RiskConfig:
     raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     try:
         rules = {k: SymbolRule(**v) for k, v in raw.pop("symbol_rules", {}).items()}
+        _resolve_costs(raw)
         cfg = RiskConfig(symbol_rules=rules, **raw)
     except TypeError as exc:
         raise ConfigError(f"risk.yaml inválido: {exc}") from exc
@@ -75,7 +139,7 @@ def load_risk(path: Path | None = None) -> RiskConfig:
 
 def save_risk(cfg: RiskConfig, path: Path | None = None):
     path = Path(path) if path else ROOT / "config" / "risk.yaml"
-    path.write_text(yaml.safe_dump(cfg.to_dict(), sort_keys=False, allow_unicode=True), encoding="utf-8")
+    path.write_text(yaml.safe_dump(cfg.to_yaml_dict(), sort_keys=False, allow_unicode=True), encoding="utf-8")
 
 
 DEFAULT_CORS = ("http://localhost:5173", "http://127.0.0.1:5173")

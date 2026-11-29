@@ -50,6 +50,12 @@ def _statements(script: str) -> list[str]:
 # (versión, [sentencias]). Agregar siempre al final con una versión nueva; nunca editar una ya publicada.
 MIGRATIONS: list[tuple[int, list[str]]] = [
     (1, _statements(SCHEMA_V1)),       # esquema original (IF NOT EXISTS: compatible con bases ya creadas)
+    (2, [                              # WP-1: desglose de costos de cada ejecución
+        "ALTER TABLE orders ADD COLUMN order_type TEXT",
+        "ALTER TABLE orders ADD COLUMN fee_type TEXT",
+        "ALTER TABLE orders ADD COLUMN spread_cost REAL",
+        "ALTER TABLE orders ADD COLUMN slippage_cost REAL",
+    ]),
 ]
 
 

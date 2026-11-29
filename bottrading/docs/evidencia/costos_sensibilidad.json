@@ -1,0 +1,135 @@
+{
+  "meta": {
+    "fuente": "csv",
+    "periodo": "VA",
+    "pasos": 345,
+    "simbolos": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "SOLUSDT",
+      "ADAUSDT"
+    ],
+    "desde": "2024-12-26",
+    "hasta": "2025-12-05",
+    "generado": "2026-11-29"
+  },
+  "resultados": {
+    "protocolo": {
+      "maker": 0.0,
+      "taker": 0.0,
+      "spread_bps": 2,
+      "slippage_bps": 5,
+      "modelo": {
+        "patrimonio_final": 47318.08,
+        "rendimiento_neto_pct": -5.364,
+        "max_drawdown_pct": 10.584,
+        "operaciones_cerradas": 14,
+        "win_rate_pct": 42.86,
+        "costos_totales": 230.6194,
+        "comisiones": 0,
+        "acciones_rechazadas": 1328,
+        "latencia_media_ms": null,
+        "pasos": 345
+      },
+      "comprar_y_mantener": {
+        "patrimonio_final": 37804.05,
+        "rendimiento_neto_pct": -24.392,
+        "max_drawdown_pct": 48.567,
+        "operaciones_cerradas": 4,
+        "win_rate_pct": 0.0,
+        "costos_totales": 61.4547,
+        "comisiones": 0,
+        "acciones_rechazadas": 0,
+        "latencia_media_ms": null,
+        "pasos": 345,
+        "mae_rmse": "no aplica"
+      },
+      "equilibrio": {
+        "n": 14,
+        "W_bruto": 0.04797131927776071,
+        "L_bruto": 0.06317944323183174,
+        "costo_ida_vuelta": 0.0014,
+        "acierto_equilibrio": 0.5810076491941155,
+        "acierto_observado": 0.42857142857142855
+      }
+    },
+    "academico": {
+      "maker": 0.001,
+      "taker": 0.001,
+      "spread_bps": 2,
+      "slippage_bps": 5,
+      "modelo": {
+        "patrimonio_final": 47006.24,
+        "rendimiento_neto_pct": -5.988,
+        "max_drawdown_pct": 10.663,
+        "operaciones_cerradas": 14,
+        "win_rate_pct": 35.71,
+        "costos_totales": 558.0393,
+        "comisiones": 328.2591,
+        "acciones_rechazadas": 1328,
+        "latencia_media_ms": null,
+        "pasos": 345
+      },
+      "comprar_y_mantener": {
+        "patrimonio_final": 37728.17,
+        "rendimiento_neto_pct": -24.544,
+        "max_drawdown_pct": 48.569,
+        "operaciones_cerradas": 4,
+        "win_rate_pct": 0.0,
+        "costos_totales": 149.1103,
+        "comisiones": 87.7155,
+        "acciones_rechazadas": 0,
+        "latencia_media_ms": null,
+        "pasos": 345,
+        "mae_rmse": "no aplica"
+      },
+      "equilibrio": {
+        "n": 14,
+        "W_bruto": 0.047880267690792046,
+        "L_bruto": 0.06304841537322677,
+        "costo_ida_vuelta": 0.0034000000000000002,
+        "acierto_equilibrio": 0.5990192395494163,
+        "acierto_observado": 0.42857142857142855
+      }
+    },
+    "mexc_verificar": {
+      "maker": 0.0,
+      "taker": 0.0005,
+      "spread_bps": 2,
+      "slippage_bps": 5,
+      "modelo": {
+        "patrimonio_final": 47161.88,
+        "rendimiento_neto_pct": -5.676,
+        "max_drawdown_pct": 10.623,
+        "operaciones_cerradas": 14,
+        "win_rate_pct": 35.71,
+        "costos_totales": 394.6272,
+        "comisiones": 164.4285,
+        "acciones_rechazadas": 1328,
+        "latencia_media_ms": null,
+        "pasos": 345
+      },
+      "comprar_y_mantener": {
+        "patrimonio_final": 37766.08,
+        "rendimiento_neto_pct": -24.468,
+        "max_drawdown_pct": 48.568,
+        "operaciones_cerradas": 4,
+        "win_rate_pct": 0.0,
+        "costos_totales": 105.3035,
+        "comisiones": 43.879,
+        "acciones_rechazadas": 0,
+        "latencia_media_ms": null,
+        "pasos": 345,
+        "mae_rmse": "no aplica"
+      },
+      "equilibrio": {
+        "n": 14,
+        "W_bruto": 0.047925270982630504,
+        "L_bruto": 0.06311439631205985,
+        "costo_ida_vuelta": 0.0024000000000000002,
+        "acierto_equilibrio": 0.5900089392216018,
+        "acierto_observado": 0.42857142857142855
+      }
+    }
+  }
+}

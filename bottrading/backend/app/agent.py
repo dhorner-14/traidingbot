@@ -119,8 +119,8 @@ class Agent:
 
     def _broker(self, symbol: str, s: dict) -> PaperBroker:
         r = self.risk.symbol_rules[symbol]
-        return PaperBroker(s["cash"], s["qty"], s["entry_cost"], self.risk.fee_rate, self.risk.slippage_bps,
-                           r.qty_step, r.min_notional)
+        return PaperBroker(s["cash"], s["qty"], s["entry_cost"], qty_step=r.qty_step, min_notional=r.min_notional,
+                           costs=self.risk.costs())
 
     # ------------------------------------------------------------ una vela
     def process_candle(self, mode: str, symbol: str, candles: list, exec_price: float, now_ms: int, strategy="llm"):
@@ -184,8 +184,7 @@ class Agent:
             risk_status, risk_reason = "rechazado", forced_reason
         if verdict.action in ("comprar", "vender"):
             fill = broker.buy(exec_price, verdict.max_notional) if verdict.action == "comprar" else broker.sell(exec_price)
-            order = dict(side=fill.side, status=fill.status, reason=fill.reason, qty=fill.qty, price=fill.price,
-                         notional=fill.notional, fee=fill.fee, pnl=fill.pnl, cash_after=broker.cash, qty_after=broker.qty)
+            order = fill.as_order(cash_after=broker.cash, qty_after=broker.qty)
             if fill.status == "rejected":
                 final_action, risk_status, risk_reason = "mantener", "rechazado", f"simulador: {fill.reason}"
                 self.db.log_event("warn", "paper", "order_rejected", fill.reason, symbol)
@@ -290,8 +289,8 @@ class Agent:
             fill = broker.sell(price)
             ns = dict(cash=broker.cash, qty=broker.qty, entry_cost=broker.entry_cost,
                       last_equity=broker.equity(price), last_price=price)
-            order = dict(side="sell", status=fill.status, reason="liquidación manual", qty=fill.qty, price=fill.price,
-                         notional=fill.notional, fee=fill.fee, pnl=fill.pnl, cash_after=broker.cash, qty_after=broker.qty)
+            order = fill.as_order(cash_after=broker.cash, qty_after=broker.qty)
+            order["reason"] = "liquidación manual"
             eq = dict(cash=broker.cash, qty=broker.qty, price=price, equity=ns["last_equity"])
             self.db.record_manual_order(mode, symbol, order, eq, ns, int(self._clock() * 1000))
             if mode == "live":                         # el replay usa precios históricos, no de mercado

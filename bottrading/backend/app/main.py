@@ -37,6 +37,8 @@ class RiskUpdate(BaseModel):
     max_daily_loss: float | None = Field(None, gt=0, le=1)
     max_data_age_hours: float | None = Field(None, gt=0, le=240)
     slippage_bps: float | None = Field(None, ge=0, le=500)
+    spread_bps: float | None = Field(None, ge=0, le=500)
+    cost_profile: Literal["protocolo", "academico", "mexc_verificar"] | None = None
 
 
 class ChatMessage(BaseModel):
@@ -187,8 +189,12 @@ def create_app(settings: Settings | None = None, agent: Agent | None = None, db:
     @app.put("/api/config/risk", dependencies=auth)
     def update_risk(body: RiskUpdate):
         changes = body.model_dump(exclude_none=True)
-        old = {k: getattr(agent.risk, k) for k in changes}
-        for k, v in changes.items():
+        applied = dict(changes)
+        if "cost_profile" in changes:                       # un perfil fija también maker y taker
+            prof = agent.risk.with_profile(changes["cost_profile"])
+            applied.update(maker_fee_rate=prof.maker_fee_rate, taker_fee_rate=prof.taker_fee_rate)
+        old = {k: getattr(agent.risk, k) for k in applied}
+        for k, v in applied.items():
             setattr(agent.risk, k, v)
         try:
             agent.risk.validate()
