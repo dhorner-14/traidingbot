@@ -1,15 +1,28 @@
-"""Cliente de DATOS PÚBLICOS de MEXC (sin claves). No existe ninguna ruta de órdenes reales en este proyecto."""
+"""Cliente de DATOS PÚBLICOS de MEXC (sin claves). No existe ninguna ruta de órdenes reales en este proyecto.
+
+Lista blanca: solo `GET` y solo las rutas públicas de lectura de `ALLOWED_PATHS`. Cualquier otro método, ruta o
+parámetro de firma lanza `RealTradingBlocked` ANTES de hacer la solicitud, y el intento se notifica (`on_blocked`)
+para que quede registrado.
+"""
 from __future__ import annotations
 
 import math
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import requests
 
-from .errors import InvalidCandleData, MexcUnavailable
+from .errors import InvalidCandleData, MexcUnavailable, RealTradingBlocked
 
 DAY_MS = 86_400_000
+
+# Únicas rutas permitidas (datos públicos de mercado; ninguna requiere clave).
+ALLOWED_PATHS = frozenset({"/api/v3/klines", "/api/v3/ticker/price", "/api/v3/depth", "/api/v3/exchangeInfo"})
+ALLOWED_METHODS = frozenset({"GET"})
+# Parámetros que solo usan las rutas privadas/firmadas de MEXC: su presencia delata un intento de operar.
+SIGNED_PARAMS = frozenset({"signature", "recvwindow", "apikey", "api_key"})
+PUBLIC_HOSTS = frozenset({"api.mexc.com"})
 
 
 @dataclass(frozen=True)
@@ -62,12 +75,36 @@ def validate_candles(candles: list[Candle], symbol: str):
 
 class MexcClient:
     def __init__(self, base_url="https://api.mexc.com", timeout=10.0, retries=3, base_delay=1.0,
-                 sleep=time.sleep, session=None, clock=time.time):
+                 sleep=time.sleep, session=None, clock=time.time,
+                 on_blocked: Callable[[str], None] | None = None):
         self.base_url = base_url.rstrip("/")
         self.timeout, self.retries, self.base_delay = timeout, retries, base_delay
         self._sleep, self.http, self._clock = sleep, session or requests.Session(), clock
+        self.on_blocked = on_blocked
+
+    def guard(self, method: str, path: str, params: dict | None = None):
+        """Bloquea todo lo que no sea lectura pública. Se llama antes de cualquier solicitud HTTP."""
+        params = params or {}
+        why = None
+        if method.upper() not in ALLOWED_METHODS:
+            why = f"método {method.upper()} no permitido (solo GET de datos públicos)"
+        elif path not in ALLOWED_PATHS:
+            why = f"ruta {path} fuera de la lista blanca de datos públicos"
+        elif any(k.lower() in SIGNED_PARAMS for k in params):
+            why = "parámetros de firma o de clave: corresponden a rutas privadas"
+        if why:
+            msg = f"Solicitud a MEXC bloqueada: {why}. Este bot es solo Paper y no puede operar en real."
+            if self.on_blocked:
+                self.on_blocked(msg)
+            raise RealTradingBlocked(msg)
+
+    def request(self, method: str, path: str, params: dict | None = None):
+        """Punto único de salida hacia MEXC: primero la lista blanca, después la solicitud con reintentos."""
+        self.guard(method, path, params)
+        return self._get(path, params or {})
 
     def _get(self, path: str, params: dict):
+        self.guard("GET", path, params)            # defensa en profundidad: también aquí
         last = "sin detalle"
         rate_limited = False
         for attempt in range(self.retries):

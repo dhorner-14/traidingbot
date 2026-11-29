@@ -5,10 +5,14 @@ TODOS los endpoints /api/* (salvo /api/health) exigen la cabecera X-API-Key. No 
 from __future__ import annotations
 
 import secrets
+import threading
+import time
+from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 from typing import Literal
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from .agent import Agent
@@ -51,9 +55,12 @@ def create_app(settings: Settings | None = None, agent: Agent | None = None, db:
         db = db or Database(settings.db_path)
         models = load_models(settings.models_dir, risk.symbols)
         llm = OllamaClient(settings.ollama_url, settings.ollama_model)
-        mexc = MexcClient(settings.mexc_base_url)
+        mexc = MexcClient(settings.mexc_base_url,
+                          on_blocked=lambda msg: db.log_event("error", "security", "real_trading_blocked", msg))
         agent = Agent(risk, db, mexc, llm, models, poll_seconds=settings.poll_seconds)
     db = agent.db
+    if getattr(agent.mexc, "on_blocked", "absent") is None:     # cliente inyectado: registrar igual los bloqueos
+        agent.mexc.on_blocked = lambda msg: db.log_event("error", "security", "real_trading_blocked", msg)
 
     @asynccontextmanager
     async def lifespan(app):
@@ -62,12 +69,44 @@ def create_app(settings: Settings | None = None, agent: Agent | None = None, db:
 
     app = FastAPI(title="Bot de trading Paper (MEXC datos públicos)", version="1.0", lifespan=lifespan)
     app.state.agent = agent
+    app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins), allow_credentials=False,
+                       allow_methods=["GET", "POST", "PUT"], allow_headers=["X-API-Key", "Content-Type"])
 
-    def require_key(x_api_key: str | None = Header(default=None)):
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        if request.url.path.startswith("/api/"):
+            response.headers.setdefault("Cache-Control", "no-store")
+        return response
+
+    # Límite de intentos fallidos de autenticación: ventana deslizante de 60 s por IP. La clave nunca se registra.
+    failures: dict[str, deque] = defaultdict(deque)
+    fail_lock = threading.Lock()
+
+    def _recent_failures(ip: str, now: float) -> deque:
+        q = failures[ip]
+        while q and now - q[0] > 60:
+            q.popleft()
+        return q
+
+    def require_key(request: Request, x_api_key: str | None = Header(default=None)):
+        ip = request.client.host if request.client else "desconocida"
+        now = time.monotonic()
+        with fail_lock:
+            if len(_recent_failures(ip, now)) >= settings.auth_fail_limit:
+                db.log_event("warn", "auth", "rate_limited", f"Demasiados intentos fallidos desde {ip}; se responde 429")
+                raise HTTPException(429, "Demasiados intentos fallidos de autenticación. Espera un minuto.")
         if not x_api_key:
+            with fail_lock:
+                failures[ip].append(now)
             db.log_event("warn", "auth", "missing_key", "Solicitud sin X-API-Key rechazada")
             raise HTTPException(401, "Falta la cabecera X-API-Key.")
         if not secrets.compare_digest(x_api_key.encode(), settings.api_key.encode()):
+            with fail_lock:
+                failures[ip].append(now)
             db.log_event("warn", "auth", "bad_key", "Solicitud con API key incorrecta rechazada")
             raise HTTPException(401, "API key incorrecta.")
 
@@ -80,11 +119,12 @@ def create_app(settings: Settings | None = None, agent: Agent | None = None, db:
 
     @app.get("/api/health")
     def health():
-        return {"ok": True, "status": agent.status}
+        return {"ok": True, "status": agent.status, "trading_mode": settings.trading_mode}
 
     @app.get("/api/status", dependencies=auth)
     def status(mode: str = "live"):
         snap = agent.snapshot(check_mode(mode))
+        snap["trading_mode"] = settings.trading_mode
         snap["risk"] = {k: v for k, v in agent.risk.to_dict().items() if k != "symbol_rules"}
         snap["risk"]["delta"] = {s: r.delta for s, r in agent.risk.symbol_rules.items()}
         snap["llm"] = {"model": settings.ollama_model, "url": settings.ollama_url}
