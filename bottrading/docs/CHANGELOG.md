@@ -53,3 +53,18 @@ de la rúbrica sube.
   ida y vuelta, fórmula del equilibrio, perfiles y alias legado, guardado y recarga, desglose en el agente, VA desde la
   tabla de particiones y rechazo de TE, cambio de perfil por API).
 - **Rúbrica:** criterio 2, Costos → nivel 4 (falta solo la exposición en API/UI, que entra con el WP-3).
+
+## WP-2 · Indicadores técnicos probados contra una referencia
+
+- **Qué cambió:** nuevo `indicators.py` (puro): SMA, EMA, Wilder, RSI de Wilder, MACD, Bollinger (σ poblacional),
+  rango verdadero, ATR de Wilder y VWAP móvil. Wilder exacto con semilla SMA; RSI 100 sin pérdidas y 50 en un
+  mercado plano. `scripts/make_indicator_fixtures.py` genera las referencias con TA-Lib 0.8.3 y `ta`
+  (`requirements-dev.txt`); las fixtures se versionan. `docs/INDICADORES.md` con fórmula, parámetros, por qué, régimen
+  y limitación de cada indicador. `features.py` no cambia (el contrato del modelo sigue igual).
+- **Decisión técnica:** el `MACDEXT` de TA-Lib siembra la EMA rápida en la vela 25. Se mantiene la definición
+  estándar (cada EMA desde el inicio), verificada de forma exacta con las EMA de TA-Lib y por convergencia con
+  `MACDEXT` desde la vela 150.
+- **Pruebas:** `tests/test_indicators.py`: 11 series contra la referencia con tolerancia 1e-6 (diferencia real
+  ~1e-12), convergencia del MACD, casos límite del RSI, entradas degeneradas y ausencia de datos futuros en los siete
+  indicadores.
+- **Rúbrica:** criterio 2, Análisis técnico → nivel 4.
