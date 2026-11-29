@@ -31,3 +31,25 @@ de la rúbrica sube.
   `test_no_real_order_routes_exist`.
 - **Rúbrica:** criterio 1, Seguridad → nivel 4 con evidencia automática; elimina el riesgo de la regla de tope de los
   criterios 2 y 5.
+
+## WP-1 · Modelo de costos
+
+- **Qué cambió:** nuevo `costs.py`, punto único de cálculo de costos: comisión maker/taker según el tipo de orden
+  (`market` o `limit`), medio spread por lado y deslizamiento; costo de ida y vuelta. Perfiles `protocolo` (0 %),
+  `academico` (0.10 %, **por defecto**, decisión del autor) y `mexc_verificar` (maker 0 % / taker 0.05 % de la API
+  pública `exchangeInfo`, 29 nov 2026), más `personalizado`; `fee_rate` queda como alias legado. `PaperBroker`,
+  agente, backtest y comprar y mantener usan el mismo modelo, y cada ejecución guarda `order_type`, `fee_type`,
+  `spread_cost` y `slippage_cost` (migración 2). `metrics.breakeven_win_rate` y W/L brutos desde las operaciones.
+  `compare_strategies.py --sensibilidad` corre los tres perfiles y escribe la tabla en `docs/COSTOS.md` y
+  `docs/evidencia/costos_sensibilidad.json`. `PUT /api/config/risk` acepta `cost_profile` y `spread_bps`.
+  `qty_step` de SOLUSDT (0.01) y ADAUSDT (0.1) corregidos según `baseSizePrecision` de MEXC.
+- **Resultado (VA, generado por código):** el modelo lineal sin LLM pierde entre −5.4 % y −6.0 % según el perfil
+  (comprar y mantener: −24.4 %); su acierto observado (42.9 %, 14 operaciones) queda **por debajo** del de equilibrio
+  (58–60 %): la señal actual no cubre sus costos.
+- **Desviaciones:** (1) la primera corrida de sensibilidad usó por error velas de TE; se descartó, se registró en
+  `docs/REGISTRO_TE.md` y el script ahora usa VA por defecto y rechaza TE. (2) Publicar el acierto de equilibrio en
+  `/api/metrics` y en la UI se hace en el WP-3, junto con el resto de métricas.
+- **Pruebas:** `tests/test_costs.py` (compra/venta de mercado con taker + spread + deslizamiento, límite con maker,
+  ida y vuelta, fórmula del equilibrio, perfiles y alias legado, guardado y recarga, desglose en el agente, VA desde la
+  tabla de particiones y rechazo de TE, cambio de perfil por API).
+- **Rúbrica:** criterio 2, Costos → nivel 4 (falta solo la exposición en API/UI, que entra con el WP-3).

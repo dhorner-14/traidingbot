@@ -6,10 +6,66 @@ Al final se liquidan las posiciones al último cierre y se cobra el costo de ven
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 from .agent import MIN_HISTORY, Agent
 from .config import RiskConfig
 from .db import Database
+from .mexc import DAY_MS, Candle
 from .paper import PaperBroker
+
+
+class CsvMexc:
+    """Velas diarias limpias del notebook (`data/processed/<SIMBOLO>_1d_limpio.csv`) con la interfaz de MexcClient.
+
+    Permite backtests largos (VA y TE completos) sin el límite de 500 velas por consulta de MEXC. `until` recorta la
+    serie a las velas que abren antes de esa fecha (ms UTC) para simular el pasado sin ver el futuro.
+    """
+
+    def __init__(self, symbols: list[str], directory: Path, until_ms: int | None = None):
+        self.data = {s: _read_clean_csv(directory / f"{s}_1d_limpio.csv", until_ms) for s in symbols}
+
+    def closed_candles(self, symbol, limit=60):
+        return self.data[symbol][-limit:]
+
+    def price(self, symbol):
+        return self.data[symbol][-1].close
+
+
+def partition_bounds(outputs_dir: Path, symbol: str) -> dict:
+    """Fechas de TR/VA/TE que fijó el notebook (`outputs/tabla_particiones.csv`), por fecha de EMISIÓN de la señal.
+
+    Devuelve {"TR": (inicio, fin), "VA": (...), "TE": (...)} como fechas ISO. Es la única fuente de los cortes: así
+    ningún script puede elegir a mano un periodo que se meta en TE.
+    """
+    import csv
+    path = outputs_dir / "tabla_particiones.csv"
+    if not path.exists():
+        raise FileNotFoundError(f"Falta {path}. Ejecuta notebooks/avance1_mexc.ipynb.")
+    with path.open(encoding="utf-8") as fh:
+        rows = [r for r in csv.DictReader(fh) if r["simbolo"] == symbol]
+    return {r["conjunto"]: (r["emision_inicio"], r["emision_fin"]) for r in rows}
+
+
+def iso_to_ms(day: str) -> int:
+    from datetime import datetime, timezone
+    return int(datetime.fromisoformat(day).replace(tzinfo=timezone.utc).timestamp() * 1000)
+
+
+def _read_clean_csv(path: Path, until_ms: int | None = None) -> list:
+    import csv
+    from datetime import datetime
+    if not path.exists():
+        raise FileNotFoundError(f"Falta {path}. Ejecuta notebooks/avance1_mexc.ipynb para generarlo.")
+    out = []
+    with path.open(encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            ot = int(datetime.fromisoformat(row["fecha"]).timestamp() * 1000)
+            if until_ms is not None and ot >= until_ms:
+                break
+            out.append(Candle(ot, float(row["open"]), float(row["high"]), float(row["low"]), float(row["close"]),
+                              float(row["volume"]), ot + DAY_MS - 1))
+    return out
 
 
 class StaticMexc:
@@ -40,13 +96,17 @@ def _metrics(initial: float, series: list, final: float, orders: list, decisions
         "max_drawdown_pct": round(mdd * 100, 3),
         "operaciones_cerradas": len(sells),
         "win_rate_pct": round(len(wins) / len(sells) * 100, 2) if sells else None,   # None = no definido
-        "costos_totales": round(sum(o["fee"] or 0 for o in orders if o["status"] == "executed"), 4),
+        # Comisiones + medio spread + deslizamiento de todas las ejecuciones (WP-1).
+        "costos_totales": round(sum((o.get("fee") or 0) + (o.get("spread_cost") or 0) + (o.get("slippage_cost") or 0)
+                                    for o in orders if o["status"] == "executed"), 4),
+        "comisiones": round(sum(o.get("fee") or 0 for o in orders if o["status"] == "executed"), 4),
         "acciones_rechazadas": sum(1 for d in decisions if d["risk_status"] in ("bloqueado", "rechazado")),
         "latencia_media_ms": round(sum(lat) / len(lat), 1) if lat else None,
     }
 
 
-def run_agent_variant(candles: dict, models: dict, risk: RiskConfig, llm, steps: int, use_llm: bool) -> dict:
+def run_agent_variant(candles: dict, models: dict, risk: RiskConfig, llm, steps: int, use_llm: bool,
+                      keep_orders: bool = False) -> dict:
     db = Database(":memory:")
     agent = Agent(risk, db, StaticMexc(candles), llm, models, use_llm=use_llm)
     res = agent.replay(steps=steps, use_llm=use_llm)
@@ -61,8 +121,12 @@ def run_agent_variant(candles: dict, models: dict, risk: RiskConfig, llm, steps:
             by_t[e["candle_time"]] = by_t.get(e["candle_time"], 0.0) + e["equity"]
     series = [by_t[t] for t in times if t in by_t]
     final = sum(s["cash"] for s in db.all_sleeves("replay").values())
-    out = _metrics(risk.initial_capital, series, final, db.orders("replay", None, 100000), decisions)
+    orders = db.orders("replay", None, 100000)
+    out = _metrics(risk.initial_capital, series, final, orders, decisions)
     out["pasos"] = len(times)
+    if keep_orders:
+        from .metrics import closed_trade_returns
+        out["retornos_netos"] = closed_trade_returns(orders)
     db.close()
     return out
 
@@ -81,16 +145,15 @@ def _buy_hold_metrics(candles: dict, risk: RiskConfig, steps: int) -> dict:
     series, orders, final = [0.0] * steps, [], 0.0
     for sym, cs in candles.items():
         r = risk.symbol_rules[sym]
-        b = PaperBroker(risk.sleeve_capital, fee_rate=risk.fee_rate, slippage_bps=risk.slippage_bps,
-                        qty_step=r.qty_step, min_notional=r.min_notional)
+        b = PaperBroker(risk.sleeve_capital, qty_step=r.qty_step, min_notional=r.min_notional, costs=risk.costs())
         start = len(cs) - steps
         fill = b.buy(cs[start + 1].open if start + 1 < len(cs) else cs[start].close, risk.sleeve_capital)
-        orders.append({"side": "buy", "status": fill.status, "fee": fill.fee, "pnl": None})
+        orders.append(fill.as_order())
         for k in range(steps):
             series[k] += b.equity(cs[start + k].close)
         if b.qty > 0:
             sell = b.sell(cs[-1].close)
-            orders.append({"side": "sell", "status": sell.status, "fee": sell.fee, "pnl": sell.pnl})
+            orders.append(sell.as_order())
         final += b.cash
     out = _metrics(risk.initial_capital, series, final, orders)
     out.update({"pasos": steps, "mae_rmse": "no aplica", "latencia_media_ms": None, "acciones_rechazadas": 0})
