@@ -33,12 +33,18 @@ def evaluate(cfg: RiskConfig, ctx: RiskContext) -> RiskVerdict:
     rules = cfg.symbol_rules[ctx.symbol]
     if not ctx.running:
         return RiskVerdict("mantener", "bloqueado", "agente detenido o en pausa: no se envían órdenes")
-    if ctx.halted:
-        return RiskVerdict("mantener", "bloqueado", "bloqueo de riesgo activo: reanuda manualmente tras revisar la posición")
-    if ctx.day_loss >= cfg.max_daily_loss:
-        return RiskVerdict("mantener", "bloqueado",
-                           f"pérdida diaria {ctx.day_loss:.2%} ≥ límite {cfg.max_daily_loss:.2%}: órdenes bloqueadas",
-                           trigger_halt=True)
+    breach = ctx.day_loss >= cfg.max_daily_loss
+    if ctx.halted or breach:
+        # El bloqueo impide AUMENTAR el riesgo (comprar), pero nunca impide reducirlo: vender sigue permitido.
+        # Si también se bloquearan las ventas, la posición quedaría atrapada mientras sigue cayendo.
+        trigger = breach and not ctx.halted
+        reason = (f"pérdida diaria {ctx.day_loss:.2%} ≥ límite {cfg.max_daily_loss:.2%}: compras bloqueadas"
+                  if trigger else "bloqueo de riesgo activo: compras bloqueadas hasta reanudar manualmente")
+        fresh = ctx.data_age_hours <= cfg.max_data_age_hours
+        if ctx.action == "vender" and ctx.has_position and fresh:
+            return RiskVerdict("vender", "ok", f"{reason}; la venta se permite porque reduce el riesgo",
+                               trigger_halt=trigger)
+        return RiskVerdict("mantener", "bloqueado", f"{reason} (las ventas siguen permitidas)", trigger_halt=trigger)
     if ctx.data_age_hours > cfg.max_data_age_hours:
         return RiskVerdict("mantener", "bloqueado",
                            f"dato con {ctx.data_age_hours:.1f} h de antigüedad (máx. {cfg.max_data_age_hours:g} h)")

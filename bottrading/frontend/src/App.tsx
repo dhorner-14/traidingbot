@@ -132,6 +132,14 @@ export default function App() {
             <span className="label">Patrimonio total</span>
             <strong>{usd(status.total_equity)} <small>USDT</small></strong>
             <span className={gain >= 0 ? "pos" : "neg"}>{gain >= 0 ? "+" : ""}{pct(gain)} desde {usd(status.initial_capital)}</span>
+            {mode === "live" && (
+              <span className="hint">
+                {status.last_check
+                  ? <>Precios revisados a las {new Date(status.last_check).toLocaleTimeString("es-MX")} (cada {Math.round(status.poll_seconds / 60)} min).</>
+                  : <>Aún no se revisa el mercado.</>}
+                {" "}Las decisiones son una por día, al cierre de la vela (00:00 UTC).
+              </span>
+            )}
           </div>
           <ul>
             {symbols.map(([s, v]) => (
@@ -168,6 +176,7 @@ export default function App() {
             <div><span className="label">Pronóstico</span><strong>{pct(d?.forecast, 3)}</strong></div>
             <div><span className="label">Distancia a SMA20</span><strong>{pct(d?.dist_sma20)}</strong></div>
             <div><span className="label">Volatilidad 20 días</span><strong>{pct(d?.vol20)}</strong></div>
+            <div><span className="label">Precio actual</span><strong>{cur?.mark_price != null ? usd(cur.mark_price) : "—"}</strong></div>
             <div><span className="label">Posición</span><strong>{cur ? qty(cur.qty) : "—"}</strong></div>
             <div><span className="label">Efectivo</span><strong>{cur ? usd(cur.cash) : "—"}</strong></div>
             <div><span className="label">Patrimonio del símbolo</span><strong>{cur ? usd(cur.equity) : "—"}</strong></div>

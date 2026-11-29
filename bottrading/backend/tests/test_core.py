@@ -142,6 +142,14 @@ def test_risk_exposure_limit_and_daily_loss_halt(risk):
     v = evaluate(risk, ctx(risk, day_loss=0.06))
     assert v.trigger_halt and v.action == "mantener"
     assert evaluate(risk, ctx(risk, halted=True)).status == "bloqueado"
+    # El bloqueo nunca impide reducir riesgo: con posición, vender sigue permitido
+    v = evaluate(risk, ctx(risk, action="vender", has_position=True, day_loss=0.06))
+    assert v.action == "vender" and v.trigger_halt
+    v = evaluate(risk, ctx(risk, action="vender", has_position=True, halted=True))
+    assert v.action == "vender" and not v.trigger_halt
+    assert evaluate(risk, ctx(risk, action="vender", has_position=False, halted=True)).action == "mantener"
+    assert evaluate(risk, ctx(risk, action="vender", has_position=True, halted=True,
+                              data_age_hours=99)).action == "mantener"           # con dato viejo, nada
 
 
 def test_risk_config_validation():

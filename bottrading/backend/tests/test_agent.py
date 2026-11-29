@@ -1,5 +1,8 @@
 """Los nueve escenarios de error exigidos + ciclo, replay y riesgo.
 (La prueba 5, clave incorrecta, está en test_api.py.)"""
+import time
+from dataclasses import replace
+
 from app.agent import Agent
 from app.db import Database
 from app.errors import InvalidLLMResponse, MexcUnavailable, OllamaUnavailable
@@ -148,15 +151,70 @@ def test_exposure_limit_holds_across_symbols(make_agent, db, risk):
     assert invested <= risk.max_total_exposure * snap["total_equity"] + 1e-6
 
 
+def _crash_last_candle(mexc, symbol, factor=0.5):
+    cs = mexc.data[symbol]
+    cs[-1] = replace(cs[-1], close=cs[-2].close * factor, low=cs[-2].close * factor * 0.99)
+
+
 def test_daily_loss_halts_new_orders(make_agent, db):
     a = make_agent(model_value=0.05)
     a.start(); a._stop_evt.set()
-    last = a.mexc.closed_candles("BTCUSDT", 40)[-1].close
-    db.save_sleeve("live", "BTCUSDT", dict(cash=0.0, qty=100.0, entry_cost=1.0, last_equity=last * 100 * 2, last_price=last))
-    a.run_live_cycle()                                         # pérdida del 50 % en la vela → límite 5 %
+    _crash_last_candle(a.mexc, "BTCUSDT")                      # la vela cae 50 % → límite 5 %
+    last = a.mexc.data["BTCUSDT"][-1].close
+    db.save_sleeve("live", "BTCUSDT", dict(cash=0.0, qty=100.0, entry_cost=1.0, last_equity=1.0, last_price=last))
+    a.run_live_cycle()                                         # el modelo dice comprar y ya hay posición → mantener
     assert a.halted("live") and "limit_reached" in kinds(db)
     d = db.decisions("live", "BTCUSDT", 1)[0]
     assert d["risk_status"] == "bloqueado" and db.orders("live", "BTCUSDT") == []
+
+
+def test_daily_loss_still_allows_selling(make_agent, db):
+    """El bloqueo impide comprar, pero no deja la posición atrapada: vender reduce el riesgo."""
+    a = make_agent(model_value=-0.05)                          # señal: salir → la regla propone vender
+    a.start(); a._stop_evt.set()
+    _crash_last_candle(a.mexc, "BTCUSDT")
+    last = a.mexc.data["BTCUSDT"][-1].close
+    db.save_sleeve("live", "BTCUSDT", dict(cash=0.0, qty=100.0, entry_cost=1.0, last_equity=1.0, last_price=last))
+    a.run_live_cycle()
+    assert a.halted("live")
+    d = db.decisions("live", "BTCUSDT", 1)[0]
+    assert d["final_action"] == "vender"
+    assert db.orders("live", "BTCUSDT")[0]["side"] == "sell" and db.all_sleeves("live")["BTCUSDT"]["qty"] == 0
+
+
+def test_multi_day_gap_is_not_a_daily_loss(make_agent, db):
+    """Si el bot estuvo apagado, la caída de varios días no cuenta como 'pérdida diaria'."""
+    a = make_agent(model_value=0.05)
+    a.start(); a._stop_evt.set()
+    last = a.mexc.data["BTCUSDT"][-1].close
+    db.save_sleeve("live", "BTCUSDT", dict(cash=0.0, qty=100.0, entry_cost=1.0,
+                                           last_equity=last * 100 * 2, last_price=last))   # hace días valía el doble
+    a.run_live_cycle()
+    assert not a.halted("live")
+
+
+def test_idle_poll_updates_market_price(make_agent, db):
+    a = make_agent(model_value=0.05)
+    a.start(); a._stop_evt.set()
+    a.run_live_cycle()                                         # compra en la vela nueva
+    before = a.snapshot("live")
+    a.mexc.price = lambda s: a.mexc.data[s][-1].close * 1.10   # el mercado sube 10 % sin vela nueva
+    out = a.run_live_cycle()
+    assert all(v.get("skipped") == "sin vela nueva" for v in out.values())
+    after = a.snapshot("live")
+    assert after["total_equity"] > before["total_equity"] and after["last_check"]
+    assert db.decisions("live", "BTCUSDT", 10).__len__() == 1    # no se tomó otra decisión
+
+
+def test_restart_after_stop_keeps_loop_alive(make_agent):
+    a = make_agent(model_value=0.0)
+    a.poll_seconds = 30
+    a.start()
+    a.stop()
+    a.start()                                                  # detener e iniciar enseguida
+    time.sleep(0.2)
+    assert a.status == "running" and a._thread is not None and a._thread.is_alive()
+    a.shutdown()
 
 
 def test_replay_runs_20_cycles_per_symbol_in_separate_mode(make_agent, db, risk):
