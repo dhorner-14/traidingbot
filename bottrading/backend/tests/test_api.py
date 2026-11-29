@@ -15,7 +15,10 @@ def api(make_agent, db, tmp_path):
     risk_copy = tmp_path / "risk.yaml"
     shutil.copy(ROOT / "config" / "risk.yaml", risk_copy)
     agent = make_agent(model_value=0.05)
-    st = Settings(KEY, "http://127.0.0.1:11434", "m", "https://api.mexc.com", tmp_path / "x.db", 0.01, tmp_path, risk_copy)
+    # Límite de intentos alto aquí: la prueba 05 hace muchas peticiones fallidas a propósito. El límite real
+    # (10 por minuto) se prueba en tests/test_security.py.
+    st = Settings(KEY, "http://127.0.0.1:11434", "m", "https://api.mexc.com", tmp_path / "x.db", 0.01, tmp_path, risk_copy,
+                  auth_fail_limit=10_000)
     app = create_app(st, agent)
     with TestClient(app) as c:
         yield c, agent, db
@@ -42,7 +45,8 @@ def test_05_missing_and_wrong_key_are_rejected_and_logged(api):
 def test_health_is_public_and_leaks_nothing(api):
     c, _, _ = api
     r = c.get("/api/health")
-    assert r.status_code == 200 and set(r.json()) == {"ok", "status"}
+    assert r.status_code == 200 and set(r.json()) == {"ok", "status", "trading_mode"}
+    assert r.json()["trading_mode"] == "paper"
 
 
 def test_start_pause_stop_flow(api):
@@ -97,3 +101,6 @@ def test_no_real_order_routes_exist(api):
     c, _, _ = api
     posts = [(p, m) for p, v in c.app.openapi()["paths"].items() for m in v if m != "get"]
     assert not [p for p, m in posts if any(w in p.lower() for w in ("order", "buy", "sell", "withdraw", "trade"))]
+    # Ninguna ruta (de ningún método) apunta a cuentas, retiros o claves de exchange.
+    every = list(c.app.openapi()["paths"])
+    assert not [p for p in every if any(w in p.lower() for w in ("withdraw", "account", "apikey", "signature"))]

@@ -123,3 +123,6 @@ th { color: var(--muted); font-weight: 500; font-size: .82rem; }
   .events li { grid-template-columns: 1fr; gap: 2px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Etiqueta fija de modo simulación (WP-0B) */
+.paper-badge { display: inline-block; margin-right: 8px; padding: 2px 8px; border-radius: 6px; font-size: 0.75em; font-weight: 800; letter-spacing: 0.08em; vertical-align: middle; color: #fff; background: #b45309; }

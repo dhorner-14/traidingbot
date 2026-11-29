@@ -113,6 +113,9 @@ pre-registrada se documenta en `docs/MODELO.md`.
 ## Seguridad
 - Secretos solo en `.env` del servidor (ignorado por git); `.env.example` sin valores.
 - Todas las rutas `/api/*` (salvo `/api/health`) exigen `X-API-Key` (comparación en tiempo constante). Cambiar configuración, iniciar, detener y el proxy del LLM están protegidos.
+- **Bloqueo verificado del endpoint real:** el cliente de MEXC solo permite `GET` a cuatro rutas públicas (`klines`, `ticker/price`, `depth`, `exchangeInfo`); cualquier otro método, ruta o parámetro de firma lanza `RealTradingBlocked` antes de salir a la red y queda registrado (`real_trading_blocked`). El backend **no arranca** si `TRADING_MODE` no es `paper`, si hay claves de MEXC en el entorno o si `MEXC_BASE_URL` no es el host público por HTTPS. `/api/health` y la UI muestran siempre «PAPER».
+- **Endurecimiento:** CORS con lista blanca (`CORS_ORIGINS`), límite de 10 intentos fallidos de autenticación por IP y minuto (luego 429, sin registrar la clave) y cabeceras `nosniff`, `X-Frame-Options: DENY`, `no-referrer` y `no-store`.
+- **Escaneo de secretos:** `python scripts/scan_secrets.py` revisa archivos versionados y `frontend/dist/` (ni `.env`, ni bases, ni el valor de `API_KEY`, ni `VITE_*` con claves, ni rutas de órdenes en el backend).
 - El LLM recibe datos estructurados, sin claves ni herramientas de escritura; su salida se valida con esquema (acción, símbolo permitido, fecha de vela) y **siempre** pasa por el riesgo. Los datos externos se tratan como datos, no como instrucciones.
 - Si usas una clave de MEXC solo para lectura, sin permisos de trading ni retiro (los datos públicos no la necesitan).
 

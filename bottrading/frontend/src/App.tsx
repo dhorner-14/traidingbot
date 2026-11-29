@@ -96,7 +96,7 @@ export default function App() {
     <div className="app">
       <header className="top">
         <div>
-          <h1>Bot de trading · modo Paper</h1>
+          <h1><span className="paper-badge" title="Simulación con dinero virtual: no existe ninguna ruta de órdenes reales">PAPER</span> Bot de trading</h1>
           <p className="sub">Dinero virtual · datos públicos de MEXC · el LLM propone, el riesgo decide</p>
         </div>
         <div className="controls">

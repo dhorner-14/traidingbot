@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass, field, asdict
 from pathlib import Path
+from urllib.parse import urlparse
 
 import yaml
 from dotenv import load_dotenv
@@ -76,6 +78,11 @@ def save_risk(cfg: RiskConfig, path: Path | None = None):
     path.write_text(yaml.safe_dump(cfg.to_dict(), sort_keys=False, allow_unicode=True), encoding="utf-8")
 
 
+DEFAULT_CORS = ("http://localhost:5173", "http://127.0.0.1:5173")
+# Variables que solo tendría sentido definir para operar en real. Su sola presencia impide arrancar.
+_REAL_TRADING_ENV = re.compile(r"^(MEXC_(API_?KEY|SECRET\w*|API_?SECRET\w*|ACCESS_?KEY\w*)|.*_TRADING_KEY)$", re.I)
+
+
 @dataclass
 class Settings:
     api_key: str
@@ -86,6 +93,33 @@ class Settings:
     poll_seconds: float
     models_dir: Path
     risk_path: Path
+    trading_mode: str = "paper"
+    cors_origins: tuple = DEFAULT_CORS
+    auth_fail_limit: int = 10            # intentos fallidos de autenticación por IP y minuto (luego 429)
+
+
+def assert_paper_only(env=None, mexc_base_url: str | None = None):
+    """Guardia de arranque: el backend se niega a iniciar si algo indica operación real.
+
+    - `TRADING_MODE` definido con un valor distinto de `paper`.
+    - Variables de entorno con claves o secretos de MEXC (no hacen falta para datos públicos).
+    - `MEXC_BASE_URL` que no sea HTTPS hacia el host público de datos esperado.
+    """
+    from .mexc import PUBLIC_HOSTS
+    env = os.environ if env is None else env
+    mode = str(env.get("TRADING_MODE", "paper")).strip().lower()
+    if mode != "paper":
+        raise ConfigError(f"TRADING_MODE={mode!r}: este bot solo opera en Paper (simulación). "
+                          "Quita la variable o ponla en 'paper'.")
+    found = sorted(k for k in env if _REAL_TRADING_ENV.match(k))
+    if found:
+        raise ConfigError(f"Hay variables de claves de trading en el entorno ({', '.join(found)}). "
+                          "El bot usa solo datos públicos de MEXC y no debe tener acceso a claves: elimínalas.")
+    url = mexc_base_url if mexc_base_url is not None else env.get("MEXC_BASE_URL", "https://api.mexc.com")
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or parsed.hostname not in PUBLIC_HOSTS:
+        raise ConfigError(f"MEXC_BASE_URL={url!r} no apunta al host público de datos esperado "
+                          f"({', '.join(sorted(PUBLIC_HOSTS))} por HTTPS).")
 
 
 def load_settings() -> Settings:
@@ -94,6 +128,8 @@ def load_settings() -> Settings:
     if len(key) < 16 or key.lower() in {"change-me", "changeme"}:
         raise ConfigError("API_KEY ausente o demasiado corta (mín. 16 caracteres). Defínela en .env "
                           "(ver .env.example); el backend no arranca sin una clave secreta.")
+    assert_paper_only()
+    cors = tuple(o.strip() for o in os.environ.get("CORS_ORIGINS", ",".join(DEFAULT_CORS)).split(",") if o.strip())
     db = Path(os.environ.get("DB_PATH", "data/bot.db"))
     return Settings(
         api_key=key,
@@ -104,4 +140,7 @@ def load_settings() -> Settings:
         poll_seconds=float(os.environ.get("POLL_SECONDS", "300")),
         models_dir=Path(os.environ.get("MODELS_DIR", ROOT / "models")),
         risk_path=Path(os.environ.get("RISK_PATH", ROOT / "config" / "risk.yaml")),
+        trading_mode="paper",
+        cors_origins=cors,
+        auth_fail_limit=int(os.environ.get("AUTH_FAIL_LIMIT", "10")),
     )

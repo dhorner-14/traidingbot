@@ -33,3 +33,9 @@ class ModelContractError(BotError):
 
 class ConfigError(BotError):
     pass
+
+
+class RealTradingBlocked(BotError):
+    """Se intentó usar una ruta o método de MEXC que no es de datos públicos (p. ej. órdenes o rutas firmadas).
+    El bot es solo Paper: la solicitud se bloquea ANTES de enviarse y el intento se registra."""
+    pass
