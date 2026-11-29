@@ -27,6 +27,7 @@ export interface SymbolState {
   qty: number;
   equity: number;
   last_price: number;
+  mark_price: number | null;      // precio de mercado de la última revisión (solo en vivo)
   in_position: boolean;
   last_decision: Decision | null;
 }
@@ -36,6 +37,8 @@ export interface Status {
   status: AgentStatus;
   pause_reason: string;
   halted: boolean;
+  last_check: string | null;      // ISO UTC de la última revisión de MEXC
+  poll_seconds: number;
   use_llm: boolean;
   total_equity: number;
   total_cash: number;

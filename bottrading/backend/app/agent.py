@@ -12,7 +12,7 @@ import time
 from time import perf_counter
 
 from .config import RiskConfig
-from .db import Database
+from .db import Database, now_iso
 from .errors import (InvalidCandleData, InvalidLLMResponse, MexcUnavailable, ModelContractError,
                      OllamaUnavailable, StaleDataError)
 from .features import indicators, returns
@@ -33,7 +33,9 @@ class Agent:
         self.risk, self.db, self.mexc, self.llm, self.models = risk, db, mexc, llm, models
         self.poll_seconds, self.use_llm, self._clock = poll_seconds, use_llm, clock
         self._thread = None
-        self._stop_evt = threading.Event()
+        self._stop_evt = threading.Event()     # uno por hilo: al reiniciar se crea otro y el hilo viejo termina
+        self._wake = threading.Event()         # despierta la espera entre ciclos (Iniciar revisa de inmediato)
+        self._loop_lock = threading.Lock()     # decide de forma atómica si el hilo sigue o termina
         self._cycle_lock = threading.Lock()
         if self.db.get_state("status") == "running":      # reinicio del backend: no reanuda solo
             self.set_status("paused", "backend reiniciado: estado recuperado; pulsa Iniciar para reanudar")
@@ -58,10 +60,14 @@ class Agent:
         self.db.set_state("halted:live", "0")
         self.set_status("running", "")
         self.db.log_event("info", "agent", "start", "Agente iniciado por el usuario")
-        if not (self._thread and self._thread.is_alive()):
-            self._stop_evt.clear()
-            self._thread = threading.Thread(target=self._loop, name="agent-loop", daemon=True)
-            self._thread.start()
+        with self._loop_lock:
+            if self._thread is not None and self._thread.is_alive() and not self._stop_evt.is_set():
+                self._wake.set()                   # el hilo sigue vivo: que revise ahora, sin esperar el intervalo
+            else:
+                self._stop_evt = threading.Event()
+                self._thread = threading.Thread(target=self._loop, args=(self._stop_evt,), name="agent-loop",
+                                                daemon=True)
+                self._thread.start()
 
     def pause(self, reason="pausa manual"):
         self.set_status("paused", reason)
@@ -70,20 +76,28 @@ class Agent:
     def stop(self):
         self.set_status("stopped", "detenido por el usuario (la posición NO se liquida)")
         self._stop_evt.set()
+        self._wake.set()
         self.db.log_event("info", "agent", "stop", "Agente detenido: órdenes nuevas bloqueadas; posiciones intactas")
 
     def shutdown(self):
         """Apagado del proceso: detiene el hilo SIN cambiar el estado persistido (al reiniciar queda en pausa)."""
         self._stop_evt.set()
+        self._wake.set()
 
-    def _loop(self):
-        while not self._stop_evt.is_set() and self.status == "running":
+    def _loop(self, stop_evt: threading.Event):
+        while True:
+            with self._loop_lock:                  # misma cerradura que start(): no hay carrera entre salir y reanudar
+                if stop_evt.is_set() or self.status != "running":
+                    if self._thread is threading.current_thread():
+                        self._thread = None
+                    return
             try:
                 self.run_live_cycle()
             except Exception as exc:  # supervisor de último recurso: se registra y se pausa, nunca se silencia
                 self.db.log_event("error", "agent", "unexpected", f"{type(exc).__name__}: {exc}")
                 self.pause(f"error inesperado ({type(exc).__name__}); revisa los eventos")
-            self._stop_evt.wait(self.poll_seconds)
+            self._wake.wait(self.poll_seconds)
+            self._wake.clear()
 
     # ----------------------------------------------------------------- sleeves
     def sleeve(self, mode: str, symbol: str) -> dict:
@@ -131,7 +145,9 @@ class Agent:
         if strategy == "llm":
             snapshot = {
                 "simbolo": symbol, "fecha_vela": date, "cierre": last.close,
-                "pronostico_rendimiento": round(forecast, 6), "umbral_delta": delta, "senal_modelo": signal,
+                "pronostico_rendimiento": round(forecast, 6), "umbral_delta": delta,
+                "pronostico_supera_umbral": bool(forecast > delta), "senal_modelo": signal,
+                "accion_sugerida_por_modelo": rule_action,
                 "indicadores": {k: (None if v is None else round(v, 6)) for k, v in ind.items()},
                 "rendimientos_recientes": [round(float(x), 5) for x in returns(closes)[-5:]],
                 "posicion": {"abierta": has_pos, "cantidad": s["qty"], "efectivo": round(s["cash"], 2)},
@@ -148,7 +164,11 @@ class Agent:
             latency = (perf_counter() - t0) * 1000
 
         eq_mark = s["cash"] + s["qty"] * last.close
-        day_loss = max(0.0, (s["last_equity"] - eq_mark) / s["last_equity"]) if s["last_equity"] > 0 else 0.0
+        # Pérdida de ESTA vela: contra el cierre anterior (no contra la última vela procesada, que tras días
+        # con el bot apagado convertiría una caída de varios días en una falsa "pérdida diaria").
+        prev_close = candles[-2].close if len(candles) >= 2 else last.close
+        eq_prev = s["cash"] + s["qty"] * prev_close
+        day_loss = max(0.0, (eq_prev - eq_mark) / eq_prev) if eq_prev > 0 else 0.0
         total_eq, expo = self._portfolio(mode, symbol, eq_mark, s["qty"] * last.close)
         ctx = RiskContext(symbol=symbol, action=proposed, running=(mode == "replay" or self.status == "running"),
                           halted=self.halted(mode), data_age_hours=(now_ms - last.close_time) / HOUR_MS,
@@ -193,6 +213,9 @@ class Agent:
                     candles = self.mexc.closed_candles(symbol, limit=MIN_HISTORY)
                     last = candles[-1]
                     if self.db.is_processed("live", symbol, last.open_time):
+                        # Sin vela nueva no se decide nada, pero se actualiza el precio de mercado para mostrar
+                        # el patrimonio al momento (solo visual: no cambia el riesgo ni las decisiones).
+                        self._set_mark("live", symbol, self.mexc.price(symbol))
                         out[symbol] = {"skipped": "sin vela nueva"}
                         continue
                     now_ms = int(self._clock() * 1000)
@@ -202,6 +225,7 @@ class Agent:
                                              "No se opera con datos atrasados; revisa la fuente.")
                     exec_price = self.mexc.price(symbol)
                     out[symbol] = self.process_candle("live", symbol, candles, exec_price, now_ms, strategy)
+                    self._set_mark("live", symbol, exec_price)
                 except StaleDataError as exc:
                     self.db.log_event("warn", "data", "stale_data", str(exc), symbol)
                     out[symbol] = {"error": str(exc)}
@@ -213,7 +237,16 @@ class Agent:
                     self.pause(str(exc))
                     out[symbol] = {"error": str(exc)}
                     break
+            self.db.set_state("last_check:live", now_iso())
             return out
+
+    # -------------------------------------------------- precio de mercado (visual)
+    def _set_mark(self, mode: str, symbol: str, price: float):
+        self.db.set_state(f"mark:{mode}:{symbol}", repr(float(price)))
+
+    def _mark(self, mode: str, symbol: str) -> float | None:
+        v = self.db.get_state(f"mark:{mode}:{symbol}")
+        return float(v) if v else None
 
     # ----------------------------------------------------------------- replay
     def replay(self, steps=20, symbols=None, use_llm=None, reset=True) -> dict:
@@ -261,6 +294,8 @@ class Agent:
                          notional=fill.notional, fee=fill.fee, pnl=fill.pnl, cash_after=broker.cash, qty_after=broker.qty)
             eq = dict(cash=broker.cash, qty=broker.qty, price=price, equity=ns["last_equity"])
             self.db.record_manual_order(mode, symbol, order, eq, ns, int(self._clock() * 1000))
+            if mode == "live":                         # el replay usa precios históricos, no de mercado
+                self._set_mark(mode, symbol, price)
             self.db.log_event("info", "agent", "liquidate", f"{symbol}: posición liquidada a {fill.price:.4f}", symbol)
             results.append({"symbol": symbol, "pnl": fill.pnl})
         return results
@@ -271,13 +306,16 @@ class Agent:
         total_eq = total_cash = 0.0
         for sym in self.risk.symbols:
             s = self.sleeve(mode, sym)
-            eq = s["cash"] + s["qty"] * s["last_price"] if s["last_price"] else s["cash"]
+            mark = self._mark(mode, sym)               # precio actual (si el bot ya lo consultó)
+            px = mark or s["last_price"]
+            eq = s["cash"] + s["qty"] * px if px else s["cash"]
             total_eq += eq
             total_cash += s["cash"]
             last = (self.db.decisions(mode, sym, 1) or [None])[0]
             symbols[sym] = {"cash": s["cash"], "qty": s["qty"], "equity": eq, "last_price": s["last_price"],
-                            "in_position": s["qty"] > 0, "last_decision": last}
+                            "mark_price": mark, "in_position": s["qty"] > 0, "last_decision": last}
         return {"mode": mode, "status": self.status, "pause_reason": self.pause_reason, "halted": self.halted(mode),
+                "last_check": self.db.get_state(f"last_check:{mode}"), "poll_seconds": self.poll_seconds,
                 "use_llm": self.use_llm, "total_equity": total_eq, "total_cash": total_cash,
                 "initial_capital": self.risk.initial_capital, "symbols": symbols,
                 "models": [m.info() for m in self.models.values()]}
