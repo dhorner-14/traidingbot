@@ -24,7 +24,7 @@ def returns(closes) -> np.ndarray:
 def indicators(closes) -> dict:
     """Indicadores para mostrar y para el LLM. Valores None si no hay historia suficiente."""
     c = np.asarray(closes, dtype=float)
-    out = {"dist_sma20": None, "vol20": None}
+    out: dict[str, float | None] = {"dist_sma20": None, "vol20": None}
     if len(c) >= 20:
         out["dist_sma20"] = float(c[-1] / c[-20:].mean() - 1.0)
     if len(c) >= 21:

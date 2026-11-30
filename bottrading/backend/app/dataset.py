@@ -163,7 +163,7 @@ def label_at(candles: list[Candle], t: int, cfg: StrategyConfig, rule: SymbolRul
     broker = PaperBroker(1000.0, qty_step=rule.qty_step, min_notional=rule.min_notional, costs=costs)
     if broker.buy(ref, 1000.0, "market").status != "executed":
         return Label(y, None, "sin_plan", None, None)
-    pos = {k: None for k in X.POSITION_FIELDS}
+    pos: dict = {k: None for k in X.POSITION_FIELDS}
     pos.update(sl_price=plan.sl_price, tp_price=plan.tp_price, entry_time=now, entry_atr=plan.atr, oco_id="oco",
                invalidation_price=plan.invalidation_price, entry_price=ref)
     orders = X.make_bracket("label", "-", "e", "oco", broker.qty, plan.sl_price, plan.tp_price, now)

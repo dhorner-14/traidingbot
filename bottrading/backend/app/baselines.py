@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from typing import Any
 
 import numpy as np
 
@@ -137,7 +138,7 @@ def regime_series(candles: list, steps: int, f: EntryFilters | None = None) -> l
 def regime_table(trades_by_strategy: dict, candles: dict, steps: int) -> list[dict]:
     """Por régimen: días de mercado, rendimiento medio diario del activo (lo que gana comprar y mantener ese día) y,
     por estrategia, operaciones, acierto y rendimiento medio neto por operación (régimen al entrar)."""
-    rows = defaultdict(lambda: {"dias": 0, "ret_activo": []})
+    rows: defaultdict[str, dict[str, Any]] = defaultdict(lambda: {"dias": 0, "ret_activo": []})
     for s, cs in candles.items():
         regs = regime_series(cs, steps)
         n = len(cs)

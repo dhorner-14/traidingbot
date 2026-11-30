@@ -56,7 +56,7 @@ cells = [
     code("btc = pd.read_csv(ROOT / 'data' / 'processed' / 'BTCUSDT_dataset_v2.csv')\n"
          "print(btc.conjunto.value_counts().to_dict())\nbtc[btc.conjunto == 'TR'][D.FEATURES_TECH].describe().T.round(4)"),
     md("## 5. Separación (embargo/purga) y verificaciones del protocolo\n"
-       f"Entre TR y VA y entre VA y TE se descartan `GAP_DIAS` emisiones al final del conjunto anterior "
+       "Entre TR y VA y entre VA y TE se descartan `GAP_DIAS` emisiones al final del conjunto anterior "
        "(`purga_TR_VA`, `purga_VA_TE`); entre pliegues, las mismas `GAP_DIAS` filas antes de cada prueba."),
     code("for s in risk.symbols:\n    df = pd.read_csv(ROOT / 'data' / 'processed' / f'{s}_dataset_v2.csv', parse_dates=['fecha_emision'])\n"
          "    tr, va = df[df.conjunto == 'TR'].fecha_emision, df[df.conjunto == 'VA'].fecha_emision\n"

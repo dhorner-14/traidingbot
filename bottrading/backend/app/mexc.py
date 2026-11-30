@@ -121,7 +121,7 @@ class MexcClient:
                     return r.json()
             except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as exc:
                 rate_limited, last = False, f"{type(exc).__name__}"
-            except ValueError as exc:  # JSON inválido
+            except ValueError:  # JSON inválido
                 rate_limited, last = False, "respuesta no es JSON válido"
             if attempt < self.retries - 1:
                 self._sleep(self.base_delay * 2 ** attempt)

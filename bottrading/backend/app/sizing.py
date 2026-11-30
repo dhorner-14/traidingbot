@@ -74,7 +74,8 @@ def size_position(cfg: SizingConfig, equity: float, cash: float, entry: float, s
         fstar = p_inf = b = None
     else:
         wins = sum(1 for x in past_pnls if x > 0)
-        p_inf = wilson_interval(wins, n)[0]
+        ci = wilson_interval(wins, n)
+        p_inf = ci[0] if ci is not None else 0.0
         b = rr_net(past_pnls)
         if b is None:                                 # sin pérdidas o sin ganancias: no hay estimación de b
             b = 0.0 if wins == 0 else float("inf")
@@ -88,6 +89,6 @@ def size_position(cfg: SizingConfig, equity: float, cash: float, entry: float, s
     caps = {"monto_por_riesgo": f * equity / r, "efectivo": cash, "exposicion": max(exposure_room, 0.0),
             "max_order_notional": cfg.max_order_notional, "riesgo_maximo_sl": cfg.max_risk_at_sl_pct * equity / r,
             "aprobado_por_riesgo": approved_cap}
-    binding = min(caps, key=caps.get)
+    binding = min(caps, key=lambda k: caps[k])
     return SizeResult(max(caps[binding], 0.0), method, f, why, fstar, p_inf, b, n,
                       None if binding == "monto_por_riesgo" else binding)

@@ -12,14 +12,14 @@ import threading
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from .agent import Agent
-from .config import load_council, load_strategy, MODES, Settings, load_risk, load_settings, save_risk
+from .config import ROOT, load_council, load_strategy, MODES, Settings, load_risk, load_settings, save_risk
 from .db import Database
 from .errors import ConfigError, InvalidCandleData, MexcUnavailable, OllamaUnavailable
 from . import realtime
@@ -96,10 +96,10 @@ class LlmHealthOut(BaseModel):
 
 
 # Errores documentados en OpenAPI (docs/API.md, «Reintentos y errores»)
-ERR_AUTH = {401: {"model": ErrorOut, "description": "Falta X-API-Key o es incorrecta"},
+ERR_AUTH: dict[int | str, dict[str, Any]] = {401: {"model": ErrorOut, "description": "Falta X-API-Key o es incorrecta"},
             429: {"model": ErrorOut, "description": "Demasiados intentos fallidos de autenticación (por IP y minuto)"},
             422: {"description": "Parámetros o cuerpo inválidos (validación Pydantic)"}}
-ERR_DEP = {**ERR_AUTH, 503: {"model": ErrorOut, "description": "MEXC u Ollama no disponibles (tras sus reintentos)"}}
+ERR_DEP: dict[int | str, dict[str, Any]] = {**ERR_AUTH, 503: {"model": ErrorOut, "description": "MEXC u Ollama no disponibles (tras sus reintentos)"}}
 
 CHART_INTERVALS = ("1d",)            # el WP-24 agrega 4h, 60m y 15m
 
@@ -109,16 +109,26 @@ def create_app(settings: Settings | None = None, agent: Agent | None = None, db:
     if agent is None:
         risk = load_risk(settings.risk_path)
         db = db or Database(settings.db_path)
+        assert db is not None
+        store: Database = db
         strategy = load_strategy()
         models = load_models(settings.models_dir, risk.symbols, strategy.modelo)
         council_cfg = load_council()
-        llm = OllamaClient(settings.ollama_url, settings.ollama_model, timeout=council_cfg.timeout_s)
-        mexc = MexcClient(settings.mexc_base_url,
-                          on_blocked=lambda msg: db.log_event("error", "security", "real_trading_blocked", msg))
+        llm: Any
+        mexc: Any
+        if settings.demo_mode:                          # WP-23: sin MEXC, sin Ollama, sin claves reales
+            from .demo import DemoLLM, DemoMexc
+            llm, mexc = DemoLLM(), DemoMexc(risk.symbols, ROOT / "data" / "demo")
+            store.log_event("info", "demo", "demo_mode", "Modo demo: velas de muestra (fechas desplazadas) y "
+                            "consejo simulado por reglas. Sigue siendo Paper y exige la API key.")
+        else:
+            llm = OllamaClient(settings.ollama_url, settings.ollama_model, timeout=council_cfg.timeout_s)
+            mexc = MexcClient(settings.mexc_base_url,
+                              on_blocked=lambda msg: store.log_event("error", "security", "real_trading_blocked", msg))
         from .council import Council
         from .council.sentiment import FearGreed
         sentiment = None
-        if council_cfg.sentiment.get("enabled", True):
+        if council_cfg.sentiment.get("enabled", True) and not settings.demo_mode:
             sentiment = FearGreed(cache_hours=council_cfg.sentiment.get("cache_hours", 6),
                                   timeout_s=council_cfg.sentiment.get("timeout_s", 5),
                                   on_filtered=lambda o, c: db.log_event("warn", "llm", "prompt_injection_filtered", c),
@@ -135,8 +145,8 @@ def create_app(settings: Settings | None = None, agent: Agent | None = None, db:
         agent.mexc.on_blocked = lambda msg: db.log_event("error", "security", "real_trading_blocked", msg)
 
     hub = Hub()
-    agent.publish = hub.publish
-    db.on_event = lambda e: hub.publish("event", e)
+    agent.publish = hub.publish  # type: ignore[method-assign]
+    db.on_event = lambda e: hub.publish("event", e)  # type: ignore[assignment]
     feed = PollingPriceFeed(agent.mexc, agent.risk.symbols, hub.publish, settings.price_poll_seconds)
 
     @asynccontextmanager
@@ -264,7 +274,9 @@ def create_app(settings: Settings | None = None, agent: Agent | None = None, db:
         snap["trading_mode"] = settings.trading_mode
         snap["risk"] = {k: v for k, v in agent.risk.to_dict().items() if k != "symbol_rules"}
         snap["risk"]["delta"] = {s: r.delta for s, r in agent.risk.symbol_rules.items()}
-        snap["llm"] = {"model": settings.ollama_model, "url": settings.ollama_url}
+        snap["llm"] = ({"model": "demo-reglas (simulado)", "url": "demo"} if settings.demo_mode else
+                       {"model": settings.ollama_model, "url": settings.ollama_url})
+        snap["demo_mode"] = settings.demo_mode
         return snap
 
     @app.post("/api/start", dependencies=auth, responses=ERR_DEP)
@@ -285,7 +297,7 @@ def create_app(settings: Settings | None = None, agent: Agent | None = None, db:
     @app.post("/api/kill", dependencies=auth, responses=ERR_AUTH)
     def kill(mode: str = "live", body: KillBody | None = None):
         """Bloquea todas las entradas y cancela las pendientes; los SL/TP protectores siguen activos."""
-        return agent.kill(check_mode(mode), (body or KillBody()).reason)
+        return agent.kill(check_mode(mode), body.reason if body else "kill switch manual")
 
     @app.post("/api/rearm", dependencies=auth, responses=ERR_AUTH)
     def rearm(body: RearmBody, mode: str = "live"):
@@ -462,4 +474,9 @@ def create_app(settings: Settings | None = None, agent: Agent | None = None, db:
             raise HTTPException(503, str(exc))
         return {"model": settings.ollama_model, "content": content}
 
+    # Interfaz compilada (frontend/dist), si existe: así `make demo` o start.sh sirven todo en un solo puerto.
+    dist = ROOT / "frontend" / "dist"
+    if (dist / "index.html").exists():
+        from fastapi.staticfiles import StaticFiles
+        app.mount("/", StaticFiles(directory=dist, html=True), name="ui")
     return app

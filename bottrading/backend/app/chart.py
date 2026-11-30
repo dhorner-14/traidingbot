@@ -30,7 +30,7 @@ def chart_payload(symbol: str, interval: str, candles: list, orders: list, sleev
             continue
         markers.append({"t": od["candle_time"], "tipo": "entrada" if od["side"] == "buy" else "salida",
                         "precio": od.get("price"), "motivo": od.get("reason"), "pnl": od.get("pnl")})
-    levels = {"sl": None, "tp": None, "entrada": None, "pendientes": []}
+    levels: dict = {"sl": None, "tp": None, "entrada": None, "pendientes": []}
     if sleeve and (sleeve.get("qty") or 0) > 0:
         levels.update(sl=sleeve.get("sl_price"), tp=sleeve.get("tp_price"), entrada=sleeve.get("entry_price"))
     for od in open_orders:

@@ -66,7 +66,7 @@ def max_drawdown(equity: list[float]) -> dict:
         if dd > mdd:
             mdd, start, end = dd, peak_i, i
     duration = 0
-    if start is not None:
+    if start is not None and end is not None:
         recovered = next((j for j in range(end, len(equity)) if equity[j] >= equity[start]), None)
         duration = (recovered if recovered is not None else len(equity) - 1) - start
     return {"max_drawdown": mdd, "duracion_velas": duration, "pico_idx": start, "valle_idx": end}

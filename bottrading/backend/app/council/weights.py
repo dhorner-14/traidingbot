@@ -68,7 +68,7 @@ def shadow_outcome(entry: float, sl: float, tp: float, bars: list, max_hold: int
     broker = PaperBroker(1000.0, qty_step=rule.qty_step, min_notional=rule.min_notional, costs=costs)
     if broker.buy(entry, 1000.0, "market").status != "executed":
         return True, None, "sin_ejecucion"
-    pos = {k: None for k in X.POSITION_FIELDS}
+    pos: dict = {k: None for k in X.POSITION_FIELDS}
     pos.update(sl_price=sl, tp_price=tp, entry_time=created_ms, oco_id="sombra", entry_price=entry)
     orders = X.make_bracket("sombra", "-", "e", "sombra", broker.qty, sl, tp, created_ms)
     for k, bar in enumerate(bars[:max_hold], 1):
