@@ -171,3 +171,9 @@ th { color: var(--muted); font-weight: 500; font-size: .82rem; }
 }
 .swatch { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
 .candle-box > button { justify-self: start; }
+
+/* WP-19: indicador de tiempo real */
+.live { font-size: .82rem; font-weight: 700; margin: 2px 0; }
+.live.conectado { color: var(--gain); }
+.live.reconectando { color: var(--warn); }
+.live.sondeo { color: var(--muted); }

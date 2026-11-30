@@ -65,9 +65,20 @@ class Agent:
     def pause_reason(self) -> str:
         return self.db.get_state("pause_reason", "")
 
+    @staticmethod
+    def publish(channel: str, data) -> None:        # WP-19: main.py lo reemplaza por Hub.publish
+        return None
+
+    def _emit(self, channel: str, data):
+        try:
+            self.publish(channel, data)
+        except Exception:                            # el tiempo real nunca debe afectar a la decisión
+            pass
+
     def set_status(self, status: str, reason: str = ""):
         self.db.set_state("status", status)
         self.db.set_state("pause_reason", reason)
+        self._emit("status", {"status": status, "pause_reason": reason})
 
     # ------------------------------------------------------------- riesgo (WP-6)
     def halted(self, mode="live", symbol: str | None = None) -> bool:
@@ -457,6 +468,13 @@ class Agent:
             return {"symbol": symbol, "skipped": "duplicado"}
         self._update_streak(mode, [r["pnl"] for r in fill_rows if r["side"] == "sell" and r["status"] == "executed"
                                    and r.get("pnl") is not None], symbol)
+        self._emit("decision", {"mode": mode, "symbol": symbol, "candle_date": date, "final_action": final_action,
+                                "forecast": forecast, "delta": delta, "decision_source": decision_source,
+                                "risk_status": risk_status, "exit_reason": exit_reason})
+        for r in fill_rows:
+            self._emit("order", {"mode": mode, "symbol": symbol, "side": r["side"], "status": r["status"],
+                                 "price": r.get("price"), "qty": r.get("qty"), "reason": r.get("reason"),
+                                 "pnl": r.get("pnl")})
         if self.learner is not None:                    # resolver resultados pendientes de este par (WP-17)
             closed = [r["pnl"] for r in fill_rows if r["side"] == "sell" and r["status"] == "executed"
                       and r.get("pnl") is not None and (r.get("qty_after") or 0) <= 0]

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 
+import asyncio
 import secrets
 import threading
 import time
@@ -13,7 +14,7 @@ from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 from typing import Literal
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -21,7 +22,9 @@ from .agent import Agent
 from .config import load_council, load_strategy, MODES, Settings, load_risk, load_settings, save_risk
 from .db import Database
 from .errors import ConfigError, InvalidCandleData, MexcUnavailable, OllamaUnavailable
+from . import realtime
 from .llm import OllamaClient, is_local_or_private
+from .realtime import Hub, PollingPriceFeed
 from .mexc import MexcClient
 from .model import load_models
 
@@ -93,9 +96,17 @@ def create_app(settings: Settings | None = None, agent: Agent | None = None, db:
     if getattr(agent.mexc, "on_blocked", "absent") is None:     # cliente inyectado: registrar igual los bloqueos
         agent.mexc.on_blocked = lambda msg: db.log_event("error", "security", "real_trading_blocked", msg)
 
+    hub = Hub()
+    agent.publish = hub.publish
+    db.on_event = lambda e: hub.publish("event", e)
+    feed = PollingPriceFeed(agent.mexc, agent.risk.symbols, hub.publish, settings.price_poll_seconds)
+
     @asynccontextmanager
     async def lifespan(app):
+        hub.attach(asyncio.get_running_loop())
+        feed.start()
         yield
+        feed.stop()
         agent.shutdown()
 
     app = FastAPI(title="Bot de trading Paper (MEXC datos públicos)", version="1.0", lifespan=lifespan)
@@ -147,6 +158,63 @@ def create_app(settings: Settings | None = None, agent: Agent | None = None, db:
         if mode not in MODES:
             raise HTTPException(422, f"mode debe ser uno de {MODES}.")
         return mode
+
+    app.state.hub = hub
+
+    @app.websocket("/ws")
+    async def ws(websocket: WebSocket):
+        """Tiempo real (WP-19). La clave NO va en la URL: el primer mensaje debe ser {"type":"auth","key":...}
+        dentro de 5 s; si no, se cierra con 4401. Mismo límite de intentos fallidos que la API REST (4429)."""
+        ip = websocket.client.host if websocket.client else "?"
+        await websocket.accept()
+        now = time.monotonic()                               # mismo reloj que el límite de la API REST
+        with fail_lock:
+            limited = len(_recent_failures(ip, now)) >= settings.auth_fail_limit
+        if limited:
+            db.log_event("warn", "auth", "rate_limited", f"WebSocket: demasiados intentos fallidos desde {ip}")
+            await websocket.close(code=4429)
+            return
+        try:
+            msg = await asyncio.wait_for(websocket.receive_json(), realtime.AUTH_TIMEOUT_S)
+        except (asyncio.TimeoutError, WebSocketDisconnect, ValueError, KeyError):
+            msg = None
+        key = msg.get("key") if isinstance(msg, dict) and msg.get("type") == "auth" else None
+        if not isinstance(key, str) or not secrets.compare_digest(key.encode(), settings.api_key.encode()):
+            with fail_lock:
+                failures[ip].append(now)
+            db.log_event("warn", "auth", "ws_auth_failed", f"WebSocket sin clave válida desde {ip}")
+            try:
+                await websocket.close(code=4401)
+            except RuntimeError:
+                pass
+            return
+        q = hub.subscribe()
+        try:
+            await websocket.send_json({"type": "hello", "data": {"channels": list(realtime.CHANNELS),
+                                                                 "heartbeat_s": realtime.HEARTBEAT_S}})
+            await websocket.send_json({"type": "status", "data": {"status": agent.status,
+                                                                  "pause_reason": agent.pause_reason}})
+
+            async def sender():
+                while True:
+                    try:
+                        m = await asyncio.wait_for(q.get(), realtime.HEARTBEAT_S)
+                    except asyncio.TimeoutError:
+                        m = {"type": "ping", "ts": time.time()}
+                    await websocket.send_json(m)
+
+            async def receiver():
+                while True:
+                    await websocket.receive_text()           # solo para detectar el cierre; se ignora el contenido
+
+            tasks = [asyncio.create_task(sender()), asyncio.create_task(receiver())]
+            done, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+            for x in pending:
+                x.cancel()
+        except WebSocketDisconnect:
+            pass
+        finally:
+            hub.unsubscribe(q)
 
     @app.get("/api/health")
     def health():

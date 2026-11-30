@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, ApiError } from "./api";
 import EquityChart from "./EquityChart";
 import CandleChart from "./CandleChart";
+import { useLiveSocket } from "./useLiveSocket";
 import PerformancePanel from "./PerformancePanel";
 import DecisionTrace from "./DecisionTrace";
 import RiskPanel from "./RiskPanel";
@@ -52,12 +53,20 @@ export default function App() {
     }
   }, [key, mode, symbol]);
 
+  // WP-19: con WebSocket los cambios llegan al instante (decisión, orden, estado) y el sondeo baja a 30 s;
+  // sin socket (reconectando o sondeo) se mantiene el sondeo de 5 s.
+  const [livePrices, setLivePrices] = useState<Record<string, number>>({});
+  const live = useLiveSocket(key, (m) => {
+    if (m.type === "price" && m.data && typeof m.data === "object") setLivePrices(m.data as Record<string, number>);
+    if (m.type === "decision" || m.type === "order" || m.type === "status") refresh();
+  });
+
   useEffect(() => {
     refresh();
     if (!key) return;
-    const id = setInterval(refresh, 5000);
+    const id = setInterval(refresh, live === "conectado" ? 30000 : 5000);
     return () => clearInterval(id);
-  }, [refresh, key]);
+  }, [refresh, key, live]);
 
   // Salud del LLM (WP-15): cada 30 s; si Ollama cae, el bot sigue con el respaldo configurado.
   useEffect(() => {
@@ -116,6 +125,9 @@ export default function App() {
       <header className="top">
         <div>
           <h1><span className="paper-badge" title="Simulación con dinero virtual: no existe ninguna ruta de órdenes reales">PAPER</span> Bot de trading</h1>
+          <p className={`live ${live}`} role="status" aria-live="polite" title="Tiempo real: WebSocket con reconexión; sin socket, sondeo cada 5 s">
+            ● {live === "conectado" ? "En vivo" : live === "reconectando" ? "Reconectando" : "Sondeo"}
+          </p>
           <p className="sub">Dinero virtual · datos públicos de MEXC · el riesgo veta; el LLM solo confirma o veta entradas</p>
         </div>
         <div className="controls">
@@ -215,7 +227,7 @@ export default function App() {
             <div><span className="label">{isProb ? "Prob. TP antes que SL" : "Pronóstico"}</span><strong>{pct(d?.forecast, isProb ? 1 : 3)}</strong></div>
             <div><span className="label">Distancia a SMA20</span><strong>{pct(d?.dist_sma20)}</strong></div>
             <div><span className="label">Volatilidad 20 días</span><strong>{pct(d?.vol20)}</strong></div>
-            <div><span className="label">Precio actual</span><strong>{cur?.mark_price != null ? usd(cur.mark_price) : "—"}</strong></div>
+            <div><span className="label">Precio actual</span><strong>{livePrices[symbol] != null ? usd(livePrices[symbol]) : cur?.mark_price != null ? usd(cur.mark_price) : "—"}</strong></div>
             <div><span className="label">Posición</span><strong>{cur ? qty(cur.qty) : "—"}</strong></div>
             <div><span className="label">Efectivo</span><strong>{cur ? usd(cur.cash) : "—"}</strong></div>
             <div><span className="label">Patrimonio del símbolo</span><strong>{cur ? usd(cur.equity) : "—"}</strong></div>

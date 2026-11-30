@@ -243,6 +243,7 @@ class Settings:
     cors_origins: tuple = DEFAULT_CORS
     auth_fail_limit: int = 10            # intentos fallidos de autenticación por IP y minuto (luego 429)
     llm_proxy_enabled: bool = False      # proxy /api/llm/chat (WP-14): deshabilitado salvo LLM_PROXY_ENABLED=1
+    price_poll_seconds: float = 0.0      # WP-19: sondeo del ticker para el canal «price» (0 = apagado)
 
 
 def assert_paper_only(env=None, mexc_base_url: str | None = None):
@@ -291,6 +292,7 @@ def load_settings() -> Settings:
         cors_origins=cors,
         auth_fail_limit=int(os.environ.get("AUTH_FAIL_LIMIT", "10")),
         llm_proxy_enabled=os.environ.get("LLM_PROXY_ENABLED", "0").strip() in ("1", "true", "si", "sí"),
+        price_poll_seconds=float(os.environ.get("PRICE_POLL_SECONDS", "10")),
     )
 
 
