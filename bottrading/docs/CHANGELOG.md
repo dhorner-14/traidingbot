@@ -103,3 +103,15 @@ de la rúbrica sube.
   posición heredada, orden creada después de la vela.
 - **Rúbrica:** criterio 2, Stop Loss y Take Profit → nivel 4; criterio 5, Salidas y Ejecución → nivel 4 (el
   deslizamiento medido llega en el WP-22); Entry y Long avanzan (se completan con la tesis del WP-7).
+
+## WP-5 · Tamaño de posición con Kelly fraccional
+
+- **Qué cambió:** nuevo `sizing.py`: riesgo fijo (1 % del patrimonio de la bolsa) antes de 30 operaciones cerradas;
+  después, Kelly fraccional (½) sobre la cota inferior de Wilson con techo de 2 %; sin operación si f* ≤ 0; topes de
+  efectivo, exposición, monto por orden, riesgo máximo en el SL y tope aprobado por el riesgo. El monto se calcula
+  después del SL (depende de su distancia) y reemplaza a «comprar con todo el efectivo». Solo usa operaciones
+  cerradas antes de la vela. Sección `sizing` en `risk.yaml`; columnas `sizing_method` y `sizing_detail` (migración 4);
+  `docs/TAMANO.md`.
+- **Pruebas:** `tests/test_sizing.py` (riesgo fijo antes de la compuerta, ejemplo numérico de Kelly, expectativa
+  negativa, techo, cada tope, riesgo en el SL acotado, configuración inválida, sin sesgo de futuro en el agente).
+- **Rúbrica:** criterio 2, Tamaño de posición → nivel 4.

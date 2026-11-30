@@ -88,6 +88,10 @@ MIGRATIONS: list[tuple[int, list[str]]] = [
         "ALTER TABLE decisions ADD COLUMN exit_reason TEXT",
         "ALTER TABLE orders ADD COLUMN paper_order_id TEXT",
     ]),
+    (4, [                              # WP-5: método y detalle del tamaño de cada entrada
+        "ALTER TABLE decisions ADD COLUMN sizing_method TEXT",
+        "ALTER TABLE decisions ADD COLUMN sizing_detail TEXT",
+    ]),
 ]
 
 
