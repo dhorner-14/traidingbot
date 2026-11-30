@@ -126,3 +126,125 @@ candidato del WP-9 (los candidatos usan la etiqueta `tp_antes_que_sl`). TE se to
    durante 2 semanas seguidas, o si el PSI frente a TR supera 0.25 en 2 o más variables. Entonces se reentrena con el
    mismo walk-forward, se crea una versión nueva y se corre 30 días en sombra (Paper, sin reemplazar la versión
    activa) antes de activarla.
+
+## Resultados de las líneas base (WP-11A)
+
+<!-- LINEAS_BASE:INICIO -->
+Generado por `scripts/run_baselines.py` el 2026-11-30 (commit `35a31ab + cambios locales sin commitear`), sin LLM, 1000 corridas de azar. Capital inicial 50000 USDT en 4 bolsas.
+
+### Resumen (perfil `academico`)
+
+| Periodo | Días | Modelo | Comprar y mantener | Cruce SMA10/30 | Azar: mediana | Percentil del modelo | p-valor (azar) | Operaciones del modelo | Exposición media del modelo |
+|---|---|---|---|---|---|---|---|---|---|
+| VA (2024-12-26 a 2025-12-05) | 345 | -0.72 % | -24.54 % | -1.33 % | -0.04 % | 1.6 | 0.984 | 4 | 0.08 % |
+| F1 (2022-04-25 a 2022-12-19) | 239 | -0.29 % | -70.22 % | -0.76 % | -0.44 % | 61.0 | 0.3906 | 14 | 0.36 % |
+| F2 (2022-12-20 a 2023-08-15) | 239 | 2.09 % | 56.34 % | 2.16 % | 0.34 % | 94.3 | 0.0579 | 29 | 1.33 % |
+| F3 (2023-08-16 a 2024-04-10) | 239 | -0.56 % | 252.53 % | 0.76 % | 0.11 % | 6.3 | 0.9371 | 5 | 0.23 % |
+| F4 (2024-04-11 a 2024-12-05) | 239 | -0.20 % | 44.83 % | -0.51 % | 0.02 % | 28.5 | 0.7153 | 8 | 0.25 % |
+
+### Criterio pre-registrado, verificación preliminar (perfil principal)
+
+Condiciones (a) a (c) del pre-registro. El *block bootstrap* de (a) se agrega en el WP-11B; aquí (a) solo compara los valores puntuales.
+
+| Periodo | (a) Rend. > comprar y mantener | (a) Sharpe > comprar y mantener | (b) Percentil ≥ 95 frente al azar | (c) Rend. > 0 | ¿Cumple? |
+|---|---|---|---|---|---|
+| VA | sí | no | no | no | **no** |
+| F1 | sí | sí | no | no | **no** |
+| F2 | no | sí | no | sí | **no** |
+| F3 | no | no | no | no | **no** |
+| F4 | no | no | no | no | **no** |
+
+### Detalle por estrategia (perfil principal)
+
+| Periodo | Estrategia | Rend. neto | Sharpe | Drawdown máx. | Operaciones | Acierto (IC 95 %) | Profit factor | Costos USDT |
+|---|---|---|---|---|---|---|---|---|
+| VA | Modelo | -0.72 % | -0.91 | 0.96 % | 4 | 25.00 % [4.6, 69.9] | 0.04 | 20.14 |
+| VA | Comprar y mantener | -24.54 % | -0.06 | 48.57 % | 4 | 0.00 % [0, 49] | 0.00 | 149.11 |
+| VA | Cruce SMA10/30 | -1.33 % | -1.66 | 1.41 % | 8 | 12.50 % [2.2, 47.1] | 0.17 | 33.12 |
+| F1 | Modelo | -0.29 % | -0.58 | 0.56 % | 14 | 35.71 % [16.3, 61.2] | 0.56 | 52.27 |
+| F1 | Comprar y mantener | -70.22 % | -1.74 | 70.22 % | 4 | 0.00 % [0, 49] | 0.00 | 110.24 |
+| F1 | Cruce SMA10/30 | -0.76 % | -2.01 | 0.81 % | 4 | 0.00 % [0, 49] | 0.00 | 14.82 |
+| F2 | Modelo | 2.09 % | 1.70 | 0.61 % | 29 | 65.52 % [47.3, 80.1] | 3.82 | 203.24 |
+| F2 | Comprar y mantener | 56.34 % | 1.47 | 31.34 % | 4 | 100.00 % [51, 100] | — | 217.95 |
+| F2 | Cruce SMA10/30 | 2.16 % | 1.31 | 1.01 % | 20 | 60.00 % [38.7, 78.1] | 2.52 | 109.07 |
+| F3 | Modelo | -0.56 % | -1.77 | 0.56 % | 5 | 0.00 % [0, 43.4] | 0.00 | 52.03 |
+| F3 | Comprar y mantener | 252.53 % | 3.33 | 22.05 % | 4 | 100.00 % [51, 100] | — | 384.92 |
+| F3 | Cruce SMA10/30 | 0.76 % | 0.77 | 1.13 % | 10 | 50.00 % [23.7, 76.3] | 1.91 | 79.03 |
+| F4 | Modelo | -0.20 % | -0.43 | 0.78 % | 8 | 37.50 % [13.7, 69.4] | 0.72 | 43.36 |
+| F4 | Comprar y mantener | 44.83 % | 1.23 | 33.39 % | 4 | 100.00 % [51, 100] | — | 208.15 |
+| F4 | Cruce SMA10/30 | -0.51 % | -1.70 | 0.52 % | 3 | 0.00 % [0, 56.2] | 0.00 | 15.58 |
+
+### Por perfil de costos (rendimiento neto)
+
+| Periodo | Perfil | Modelo | Comprar y mantener | Cruce SMA10/30 | p-valor modelo vs azar |
+|---|---|---|---|---|---|
+| VA | `protocolo` | -0.71 % | -24.39 % | -1.32 % | 0.984 |
+| VA | `academico` | -0.72 % | -24.54 % | -1.33 % | 0.984 |
+| VA | `mexc_verificar` | -0.71 % | -24.47 % | -1.33 % | 0.984 |
+| F1 | `protocolo` | -0.24 % | -70.16 % | -0.76 % | 0.3926 |
+| F1 | `academico` | -0.29 % | -70.22 % | -0.76 % | 0.3906 |
+| F1 | `mexc_verificar` | -0.27 % | -70.19 % | -0.76 % | 0.3926 |
+| F2 | `protocolo` | 1.67 % | 56.65 % | 2.38 % | 0.1898 |
+| F2 | `academico` | 2.09 % | 56.34 % | 2.16 % | 0.0579 |
+| F2 | `mexc_verificar` | 2.27 % | 56.50 % | 2.28 % | 0.0579 |
+| F3 | `protocolo` | -0.61 % | 253.23 % | 0.88 % | 0.9451 |
+| F3 | `academico` | -0.56 % | 252.53 % | 0.76 % | 0.9371 |
+| F3 | `mexc_verificar` | -0.54 % | 252.88 % | 0.82 % | 0.9371 |
+| F4 | `protocolo` | -0.15 % | 45.12 % | -0.51 % | 0.7123 |
+| F4 | `academico` | -0.20 % | 44.83 % | -0.51 % | 0.7153 |
+| F4 | `mexc_verificar` | -0.17 % | 44.97 % | -0.51 % | 0.7133 |
+
+### Por régimen (perfil principal; régimen del día de decisión, los 4 pares juntos)
+
+| Periodo | Régimen | Días·par | Rend. diario medio del activo | Modelo: operaciones / acierto / rend. medio | Cruce: operaciones / acierto / rend. medio |
+|---|---|---|---|---|---|
+| VA | alcista/alta | 63 | 0.04 % | 0 / — / — | 2 / 0.00 % / -10.18 % |
+| VA | alcista/normal | 411 | 0.08 % | 0 / — / — | 0 / — / — |
+| VA | bajista/alta | 290 | 0.05 % | 0 / — / — | 1 / 0.00 % / -7.96 % |
+| VA | bajista/normal | 370 | -0.20 % | 0 / — / — | 2 / 50.00 % / 2.94 % |
+| VA | lateral/alta | 60 | -0.15 % | 0 / — / — | 1 / 0.00 % / -11.86 % |
+| VA | lateral/normal | 186 | 0.18 % | 4 / 25.00 % / -5.66 % | 2 / 0.00 % / -7.77 % |
+| F1 | alcista/normal | 120 | -0.68 % | 6 / 33.30 % / -0.85 % | 0 / — / — |
+| F1 | bajista/alta | 177 | -0.48 % | 0 / — / — | 1 / 0.00 % / -0.98 % |
+| F1 | bajista/normal | 532 | -0.28 % | 0 / — / — | 3 / 0.00 % / -10.46 % |
+| F1 | lateral/alta | 15 | 1.10 % | 0 / — / — | 0 / — / — |
+| F1 | lateral/normal | 112 | -0.84 % | 8 / 37.50 % / -0.73 % | 0 / — / — |
+| F2 | alcista/alta | 46 | -0.14 % | 0 / — / — | 0 / — / — |
+| F2 | alcista/normal | 401 | 0.07 % | 18 / 55.60 % / -0.14 % | 13 / 61.50 % / 1.33 % |
+| F2 | bajista/alta | 43 | 1.67 % | 0 / — / — | 0 / — / — |
+| F2 | bajista/normal | 290 | 0.19 % | 0 / — / — | 2 / 0.00 % / -0.82 % |
+| F2 | lateral/alta | 29 | 0.60 % | 0 / — / — | 0 / — / — |
+| F2 | lateral/normal | 147 | 0.43 % | 11 / 81.80 % / 4.08 % | 5 / 80.00 % / 11.73 % |
+| F3 | alcista/alta | 300 | 0.25 % | 0 / — / — | 0 / — / — |
+| F3 | alcista/normal | 297 | 1.09 % | 1 / 0.00 % / -1.09 % | 1 / 100.00 % / 15.22 % |
+| F3 | bajista/alta | 5 | 1.56 % | 0 / — / — | 0 / — / — |
+| F3 | bajista/normal | 235 | 0.08 % | 0 / — / — | 4 / 50.00 % / 3.01 % |
+| F3 | lateral/alta | 33 | 1.02 % | 0 / — / — | 0 / — / — |
+| F3 | lateral/normal | 86 | 0.53 % | 4 / 0.00 % / -2.08 % | 5 / 40.00 % / -0.28 % |
+| F4 | alcista/alta | 33 | 2.28 % | 0 / — / — | 0 / — / — |
+| F4 | alcista/normal | 287 | 0.07 % | 1 / 0.00 % / -3.74 % | 2 / 0.00 % / -7.46 % |
+| F4 | bajista/alta | 83 | 0.75 % | 0 / — / — | 0 / — / — |
+| F4 | bajista/normal | 324 | 0.06 % | 0 / — / — | 0 / — / — |
+| F4 | lateral/alta | 39 | 0.04 % | 0 / — / — | 1 / 0.00 % / -0.54 % |
+| F4 | lateral/normal | 190 | 0.17 % | 7 / 42.90 % / -0.54 % | 0 / — / — |
+<!-- LINEAS_BASE:FIN -->
+
+**Lectura (las cifras están en las tablas de arriba, generadas por código):**
+
+- **El modelo actual no supera la línea base según el criterio pre-registrado en ningún periodo** (tabla
+  «Criterio pre-registrado»). Gana a comprar y mantener solo en los periodos bajistas (VA y F1), y lo hace por quedarse
+  casi todo el tiempo en efectivo, no por acertar: en esos periodos su rendimiento sigue siendo negativo. En los
+  periodos alcistas (F2, F3, F4) queda muy por debajo.
+- **Frente al azar** el modelo no es distinguible (ningún percentil llega a 95). En VA queda por debajo de casi todas
+  las corridas al azar.
+- **La exposición es muy baja** (riesgo fijo del 1 % por operación con SL a 1.5·ATR y filtros de tendencia), así que
+  la diferencia de rendimiento frente a comprar y mantener mide sobre todo cuánto capital está invertido. Por eso el
+  pre-registro también exige Sharpe y percentil frente al azar, que no dependen del tamaño.
+- **Costos:** los tres perfiles dan casi lo mismo, porque las posiciones son pequeñas. Los costos no explican el
+  resultado: falta señal.
+- **Régimen:** las pocas operaciones del modelo caen en regímenes laterales o alcistas, como pide la tesis del WP-7.
+  El cruce de medias (sin filtros) pierde en casi todos los regímenes de VA y F1, y sus peores operaciones en VA
+  están en volatilidad alta y en mercado lateral, como predice la tesis (cruces falsos).
+- **Qué sigue:** el WP-9 entrena con la etiqueta `tp_antes_que_sl` y las 28 variables. La selección del WP-9 y la de
+  `p_min` y la estrategia (WP-10) siguen las reglas 7 y 8 del pre-registro. Si el modelo elegido tampoco cumple, el
+  informe final lo dirá.

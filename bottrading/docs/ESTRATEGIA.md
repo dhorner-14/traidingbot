@@ -24,8 +24,9 @@ tienden a continuar.
 backtest del WP-11A genera la tabla de rendimiento por régimen en VA. Con los valores de partida, en VA (26 dic 2024 –
 5 dic 2025, un año bajista: comprar y mantener −24.5 %) la estrategia completa hizo **solo 4 operaciones** y terminó
 en −0.72 % (`docs/COSTOS.md`). Eso confirma que el filtro deja al bot en efectivo en tendencia bajista, pero **4
-operaciones no bastan para afirmar que la estrategia tiene ventaja**: hacen falta los pliegues walk-forward del WP-8
-para tener muestra.
+operaciones no bastan para afirmar que la estrategia tiene ventaja**. La tabla por régimen en VA y en los 4 pliegues
+walk-forward de TR (WP-11A) está en `docs/MODELO.md` («Resultados de las líneas base»). Con el modelo lineal actual
+la estrategia no cumple el criterio pre-registrado en ningún periodo.
 
 ## Entry (condiciones objetivas)
 
@@ -45,8 +46,10 @@ Las condiciones son reglas deterministas: aunque el LLM proponga comprar, si alg
 (prueba `test_agent_stores_conditions_and_llm_cannot_skip_them`).
 
 **Umbrales:** SMA20/SMA50, percentil 80, 1.5/3 ATR y `delta` son **puntos de partida**. Se eligen entre candidatos
-predefinidos con VA o walk-forward dentro de TR (WP-11A), se congelan y se documentan aquí con la tabla que los
-respalda. TE no interviene (`docs/REGISTRO_TE.md`).
+predefinidos con VA y los pliegues walk-forward de TR, con la regla 8 del pre-registro (`docs/MODELO.md`): solo
+cambian si una alternativa gana en Sharpe neto en VA y en al menos 3 de 4 pliegues. La selección se hace una vez,
+con el modelo elegido en el WP-9 (WP-10), se congela y se documenta aquí con la tabla que la respalda. TE no
+interviene (`docs/REGISTRO_TE.md`).
 
 ## Long (operación completa)
 
