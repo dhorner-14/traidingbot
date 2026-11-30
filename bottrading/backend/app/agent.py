@@ -20,8 +20,9 @@ from .errors import (InvalidCandleData, InvalidLLMResponse, MexcUnavailable, Mod
 from .features import indicators, returns
 from .paper import PaperBroker
 from .risk import RiskContext, evaluate, limit_breaches
+from .strategy import entry_conditions
 
-MIN_HISTORY = 40          # cierres de historia que se piden por símbolo
+MIN_HISTORY = 120         # velas de historia por símbolo (SMA50 y percentil de volatilidad de 100 velas, WP-7)
 HOUR_MS = 3_600_000
 
 
@@ -280,7 +281,11 @@ class Agent:
         signal = "comprar" if forecast > delta else "salir_o_efectivo"
         ind = indicators(closes)
         busy = has_pos or pending_entry
-        rule_action = ("comprar" if not busy else "mantener") if signal == "comprar" else ("vender" if has_pos else "mantener")
+        entry_ok, met, unmet, reg = entry_conditions(candles, signal == "comprar", self.strategy.filters())
+        cond = {"cumplidas": met, "incumplidas": unmet, "regimen": reg}
+        wants_entry = signal == "comprar" and entry_ok
+        rule_action = ("comprar" if not busy else "mantener") if wants_entry else \
+            ("vender" if has_pos and signal != "comprar" else "mantener")
 
         llm_action = llm_reason = None
         latency = None
@@ -291,6 +296,8 @@ class Agent:
                 "pronostico_rendimiento": round(forecast, 6), "umbral_delta": delta,
                 "pronostico_supera_umbral": bool(forecast > delta), "senal_modelo": signal,
                 "accion_sugerida_por_modelo": rule_action,
+                "condiciones_entrada": {"cumplidas": met, "incumplidas": unmet},
+                "regimen": {"tendencia": reg["tendencia"], "volatilidad": reg["volatilidad"]},
                 "indicadores": {k: (None if v is None else round(v, 6)) for k, v in ind.items()},
                 "rendimientos_recientes": [round(float(x), 5) for x in returns(closes)[-5:]],
                 "posicion": {"abierta": has_pos, "cantidad": broker.qty, "efectivo": round(broker.cash, 2),
@@ -308,6 +315,9 @@ class Agent:
             latency = (perf_counter() - t0) * 1000
         if proposed == "comprar" and pending_entry:
             proposed = "mantener"                      # ya hay una entrada pendiente de esta operación
+        strategy_block = None
+        if proposed == "comprar" and not entry_ok:     # la estrategia es una regla determinista: el LLM no la salta
+            proposed, strategy_block = "mantener", "condiciones de entrada incumplidas: " + ", ".join(unmet)
 
         # Pérdida de ESTA vela: contra el cierre anterior, con la posición que había al inicio de la vela.
         prev_close = candles[-2].close if len(candles) >= 2 else last.close
@@ -334,6 +344,8 @@ class Agent:
         final_action, risk_status, risk_reason = verdict.action, verdict.status, verdict.reason
         if forced_reason:
             risk_status, risk_reason = "rechazado", forced_reason
+        elif strategy_block and verdict.action == "mantener" and verdict.status == "ok":
+            risk_status, risk_reason = "rechazado", f"estrategia: {strategy_block}"
         plan = None
         if verdict.action == "comprar":
             size_fn = self._sizer(mode, last.open_time, eq_mark, broker.cash,
@@ -369,7 +381,8 @@ class Agent:
                         invalidation_rule=plan.invalidation_rule if plan else None,
                         entry_order_type=plan.order_type if plan else None, exit_reason=exit_reason,
                         sizing_method=(plan.sizing or {}).get("method") if plan else None,
-                        sizing_detail=json.dumps(plan.sizing, ensure_ascii=False) if plan and plan.sizing else None)
+                        sizing_detail=json.dumps(plan.sizing, ensure_ascii=False) if plan and plan.sizing else None,
+                        entry_conditions=json.dumps(cond, ensure_ascii=False), regime=reg["tendencia"] + "/" + reg["volatilidad"])
         eq_row = dict(cash=broker.cash, qty=broker.qty, price=last.close, equity=new_sleeve["last_equity"])
         fill_rows = [self._fill_row(*f) for f in fills]
 

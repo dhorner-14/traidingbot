@@ -92,6 +92,10 @@ MIGRATIONS: list[tuple[int, list[str]]] = [
         "ALTER TABLE decisions ADD COLUMN sizing_method TEXT",
         "ALTER TABLE decisions ADD COLUMN sizing_detail TEXT",
     ]),
+    (5, [                              # WP-7: condiciones de entrada y régimen de cada decisión
+        "ALTER TABLE decisions ADD COLUMN entry_conditions TEXT",
+        "ALTER TABLE decisions ADD COLUMN regime TEXT",
+    ]),
 ]
 
 

@@ -16,7 +16,7 @@ NOW_MS = 1_794_916_800_000   # 2026-11-17 12:00 UTC (reloj fijo de las pruebas)
 LAST_OPEN = (NOW_MS // DAY_MS - 1) * DAY_MS   # vela de ayer: ya cerrada, con 12 h de antigüedad
 
 
-def make_candles(n=90, start=100.0, seed=0, last_open=LAST_OPEN, drift=0.0):
+def make_candles(n=300, start=100.0, seed=0, last_open=LAST_OPEN, drift=0.0):
     rng = np.random.default_rng(seed)
     closes = start * np.exp(np.cumsum(rng.normal(drift, 0.02, n)))
     out = []
@@ -91,9 +91,17 @@ def db(tmp_path):
 def make_agent(risk, db):
     from app.agent import Agent
 
-    def _make(model_value=0.01, llm=None, mexc=None, use_llm=False, database=None):
+    def _make(model_value=0.01, llm=None, mexc=None, use_llm=False, database=None, filters=False):
+        """Por defecto los filtros de tendencia/volatilidad del WP-7 están APAGADOS: estas pruebas verifican la
+        mecánica del agente (riesgo, órdenes, errores) con señales controladas por `model_value`. Los filtros se
+        prueban aparte en tests/test_strategy.py y con `filters=True`."""
+        from dataclasses import replace
+        from app.config import load_strategy
+        strat = load_strategy()
+        if not filters:
+            strat = replace(strat, entry_filters={**strat.entry_filters, "enabled": False})
         mexc = mexc or FakeMexc(risk.symbols)
         models = {s: FakeModel(model_value) for s in risk.symbols}
         return Agent(risk, database or db, mexc, llm or FakeLLM(), models, poll_seconds=0.01, use_llm=use_llm,
-                     clock=lambda: NOW_MS / 1000)
+                     clock=lambda: NOW_MS / 1000, strategy=strat)
     return _make
