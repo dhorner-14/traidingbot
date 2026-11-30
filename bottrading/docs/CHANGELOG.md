@@ -161,3 +161,11 @@ de la rúbrica sube.
 - **Pruebas:** `tests/test_dataset.py` (TP primero, SL primero, misma vela = SL, salida por tiempo, sin resolver, uso
   del motor del bot, variables sin futuro, pliegues con hueco y sin traslape, purga, escalador por pliegue, limpieza).
 - **Rúbrica:** criterio 3, Datos, objetivo y validación → nivel 4.
+
+## WP-11A (pre-registro) · Línea base, métricas y reglas antes de ver resultados
+
+- **Qué cambió:** sección «Pre-registro» en `docs/MODELO.md`: comprar y mantener como línea base principal, métricas
+  (rendimiento neto y Sharpe con el perfil académico), criterio de éxito de tres condiciones (bootstrap contra
+  comprar y mantener, percentil frente al azar y rendimiento > 0), definición del azar y del cruce SMA10/30, regla de
+  selección del WP-9, candidatos de `p_min` y de la estrategia, y regla de reentrenamiento. Se commitea solo, antes de
+  cualquier corrida.
