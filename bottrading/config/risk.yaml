@@ -15,11 +15,12 @@ max_total_exposure: 0.90      # máximo del patrimonio total invertido en cripto
 max_daily_loss: 0.05          # pérdida máxima por vela diaria en un símbolo antes de bloquear compras
 max_data_age_hours: 36        # antigüedad máxima de la última vela cerrada
 # Reglas por par. qty_step = baseSizePrecision de /api/v3/exchangeInfo de MEXC (consultado el 2026-11-29).
+# price_tick = 10^-quotePrecision de la misma respuesta (MEXC no publica PRICE_FILTER/tickSize para estos pares).
 # min_notional: MEXC informa quoteAmountPrecision "1" (monto mínimo; la documentación no aclara la unidad), así que
 # se usa 5 USDT como mínimo conservador.
 # delta: umbral de señal elegido con VA en el notebook (sustituye estos valores por los tuyos).
 symbol_rules:
-  BTCUSDT: {qty_step: 0.000001, min_notional: 5, delta: 0.001}
-  ETHUSDT: {qty_step: 0.0001,   min_notional: 5, delta: 0.001}
-  SOLUSDT: {qty_step: 0.01,     min_notional: 5, delta: 0.001}
-  ADAUSDT: {qty_step: 0.1,      min_notional: 5, delta: 0.001}
+  BTCUSDT: {qty_step: 0.000001, price_tick: 0.01,   min_notional: 5, delta: 0.001}
+  ETHUSDT: {qty_step: 0.0001,   price_tick: 0.01,   min_notional: 5, delta: 0.001}
+  SOLUSDT: {qty_step: 0.01,     price_tick: 0.01,   min_notional: 5, delta: 0.001}
+  ADAUSDT: {qty_step: 0.1,      price_tick: 0.0001, min_notional: 5, delta: 0.001}

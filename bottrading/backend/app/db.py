@@ -16,7 +16,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 # Tablas que pertenecen a un modo (live/replay) y que `reset_mode` puede limpiar. La bitácora NO está aquí.
-MODE_TABLES = ["sleeves", "processed", "decisions", "orders", "equity"]
+MODE_TABLES = ["sleeves", "processed", "decisions", "orders", "equity", "paper_orders"]
+SLEEVE_FIELDS = ["cash", "qty", "entry_cost", "last_equity", "last_price", "sl_price", "tp_price", "entry_time",
+                 "entry_atr", "oco_id", "invalidation_price", "entry_price"]
+PAPER_ORDER_FIELDS = ["order_id", "mode", "symbol", "kind", "type", "side", "status", "qty", "filled_qty",
+                      "limit_price", "stop_price", "avg_fill_price", "oco_id", "parent_id", "created_at", "updated_at",
+                      "expires_at", "invalidation_price", "invalidation_rule", "sl_price", "tp_price", "atr", "reason",
+                      "decision_id"]
 
 SCHEMA_V1 = """
 CREATE TABLE IF NOT EXISTS state (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -55,6 +61,32 @@ MIGRATIONS: list[tuple[int, list[str]]] = [
         "ALTER TABLE orders ADD COLUMN fee_type TEXT",
         "ALTER TABLE orders ADD COLUMN spread_cost REAL",
         "ALTER TABLE orders ADD COLUMN slippage_cost REAL",
+    ]),
+    (3, [                              # WP-4: órdenes de trabajo, estado de la posición y plan previo a la entrada
+        """CREATE TABLE IF NOT EXISTS paper_orders (
+             order_id TEXT PRIMARY KEY, mode TEXT NOT NULL, symbol TEXT NOT NULL, kind TEXT NOT NULL,
+             type TEXT NOT NULL, side TEXT NOT NULL, status TEXT NOT NULL, qty REAL NOT NULL, filled_qty REAL NOT NULL,
+             limit_price REAL, stop_price REAL, avg_fill_price REAL, oco_id TEXT, parent_id TEXT,
+             created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, expires_at INTEGER,
+             invalidation_price REAL, invalidation_rule TEXT, sl_price REAL, tp_price REAL, atr REAL, reason TEXT,
+             decision_id INTEGER)""",
+        "CREATE INDEX IF NOT EXISTS ix_po_open ON paper_orders(mode, symbol, status)",
+        "ALTER TABLE sleeves ADD COLUMN sl_price REAL",
+        "ALTER TABLE sleeves ADD COLUMN tp_price REAL",
+        "ALTER TABLE sleeves ADD COLUMN entry_time INTEGER",
+        "ALTER TABLE sleeves ADD COLUMN entry_atr REAL",
+        "ALTER TABLE sleeves ADD COLUMN oco_id TEXT",
+        "ALTER TABLE sleeves ADD COLUMN invalidation_price REAL",
+        "ALTER TABLE sleeves ADD COLUMN entry_price REAL",
+        "ALTER TABLE decisions ADD COLUMN sl_price REAL",
+        "ALTER TABLE decisions ADD COLUMN tp_price REAL",
+        "ALTER TABLE decisions ADD COLUMN size_notional REAL",
+        "ALTER TABLE decisions ADD COLUMN risk_amount REAL",
+        "ALTER TABLE decisions ADD COLUMN rr_net REAL",
+        "ALTER TABLE decisions ADD COLUMN invalidation_rule TEXT",
+        "ALTER TABLE decisions ADD COLUMN entry_order_type TEXT",
+        "ALTER TABLE decisions ADD COLUMN exit_reason TEXT",
+        "ALTER TABLE orders ADD COLUMN paper_order_id TEXT",
     ]),
 ]
 
@@ -132,11 +164,49 @@ class Database:
             self._save_sleeve(mode, symbol, s)
 
     def _save_sleeve(self, mode, symbol, s):
+        cols = SLEEVE_FIELDS
+        upd = ", ".join(f"{c}=excluded.{c}" for c in cols)
         self.conn.execute(
-            "INSERT INTO sleeves(mode,symbol,cash,qty,entry_cost,last_equity,last_price) VALUES(?,?,?,?,?,?,?) "
-            "ON CONFLICT(mode,symbol) DO UPDATE SET cash=excluded.cash, qty=excluded.qty, entry_cost=excluded.entry_cost, "
-            "last_equity=excluded.last_equity, last_price=excluded.last_price",
-            (mode, symbol, s["cash"], s["qty"], s["entry_cost"], s["last_equity"], s["last_price"]))
+            f"INSERT INTO sleeves(mode,symbol,{','.join(cols)}) VALUES(?,?,{','.join('?' * len(cols))}) "
+            f"ON CONFLICT(mode,symbol) DO UPDATE SET {upd}",
+            (mode, symbol, *[s.get(c) for c in cols]))
+
+    # ---- órdenes de trabajo (WP-4) ----
+    def open_paper_orders(self, mode, symbol=None):
+        q, p = "SELECT * FROM paper_orders WHERE mode=? AND status IN ('pending','partial','active')", [mode]
+        if symbol:
+            q += " AND symbol=?"; p.append(symbol)
+        return self._query(q + " ORDER BY created_at, order_id", p)
+
+    def paper_orders(self, mode="live", symbol=None, limit=200):
+        q, p = "SELECT * FROM paper_orders WHERE mode=?", [mode]
+        if symbol:
+            q += " AND symbol=?"; p.append(symbol)
+        return self._query(q + " ORDER BY updated_at DESC, order_id LIMIT ?", p + [limit])
+
+    @staticmethod
+    def upsert_paper_order(conn, order: dict, decision_id: int | None = None):
+        o = {c: order.get(c) for c in PAPER_ORDER_FIELDS}
+        if decision_id is not None and o["decision_id"] is None:
+            o["decision_id"] = decision_id
+        cols = PAPER_ORDER_FIELDS
+        upd = ", ".join(f"{c}=excluded.{c}" for c in cols if c not in ("order_id", "created_at", "decision_id"))
+        conn.execute(f"INSERT INTO paper_orders({','.join(cols)}) VALUES({','.join('?' * len(cols))}) "
+                     f"ON CONFLICT(order_id) DO UPDATE SET {upd}", [o[c] for c in cols])
+
+    def record_order_changes(self, mode, symbol, changed: list[dict], fills: list[dict], sleeve: dict,
+                             equity_row: dict | None, candle_time: int):
+        """Cambios fuera del ciclo de vela (revisión por ticker): órdenes + ejecuciones + estado, una transacción."""
+        ts = now_iso()
+        with self.lock, self.conn:
+            for o in changed:
+                self.upsert_paper_order(self.conn, o)
+            base = {"ts": ts, "mode": mode, "symbol": symbol, "candle_time": candle_time}
+            for f in fills:
+                self._insert("orders", {**f, **base})
+            if equity_row is not None:
+                self._insert("equity", {**equity_row, **base})
+            self._save_sleeve(mode, symbol, sleeve)
 
     # ---- idempotencia ----
     def is_processed(self, mode, symbol, open_time) -> bool:

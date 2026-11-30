@@ -21,6 +21,54 @@ class SymbolRule:
     qty_step: float
     min_notional: float
     delta: float
+    price_tick: float = 0.01          # paso de precio del par (WP-4); ver risk.yaml
+
+
+@dataclass
+class StrategyConfig:
+    """Reglas de entrada y salida (config/strategy.yaml). Deterministas; el LLM no las toca."""
+    atr_period: int = 14
+    sl_mode: str = "atr"
+    sl_atr_mult: float = 1.5
+    tp_atr_mult: float = 3.0
+    swing_lookback: int = 10
+    max_hold_days: int = 10
+    min_rr_net: float = 1.0
+    entry_order_type: str = "market"
+    entry_limit_offset_atr: float = 0.25
+    entry_expiry_hours: float = 24
+    fill_participation: float = 0.10
+
+    def validate(self):
+        if self.sl_mode not in ("atr", "swing"):
+            raise ConfigError(f"strategy.yaml: sl_mode debe ser 'atr' o 'swing'; recibido {self.sl_mode!r}.")
+        if self.entry_order_type not in ("market", "limit"):
+            raise ConfigError(f"strategy.yaml: entry_order_type debe ser 'market' o 'limit'.")
+        for name in ("atr_period", "swing_lookback", "max_hold_days"):
+            if int(getattr(self, name)) < 1:
+                raise ConfigError(f"strategy.yaml: {name} debe ser ≥ 1.")
+        for name in ("sl_atr_mult", "tp_atr_mult", "entry_expiry_hours"):
+            if getattr(self, name) <= 0:
+                raise ConfigError(f"strategy.yaml: {name} debe ser > 0.")
+        if self.min_rr_net < 1.0:
+            raise ConfigError("strategy.yaml: min_rr_net debe ser ≥ 1 (la rúbrica exige RR neto ≥ 1).")
+        if not 0 < self.fill_participation <= 1:
+            raise ConfigError("strategy.yaml: fill_participation debe estar en (0, 1].")
+        if self.entry_limit_offset_atr < 0:
+            raise ConfigError("strategy.yaml: entry_limit_offset_atr no puede ser negativo.")
+
+
+def load_strategy(path: Path | None = None) -> StrategyConfig:
+    path = Path(path) if path else ROOT / "config" / "strategy.yaml"
+    if not path.exists():
+        raise ConfigError(f"No existe {path}. Copia config/strategy.yaml del repositorio.")
+    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    try:
+        cfg = StrategyConfig(**raw)
+    except TypeError as exc:
+        raise ConfigError(f"strategy.yaml inválido: {exc}") from exc
+    cfg.validate()
+    return cfg
 
 
 @dataclass

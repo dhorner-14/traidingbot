@@ -20,6 +20,14 @@ export interface Decision {
   exec_price: number;
   dist_sma20: number | null;
   vol20: number | null;
+  sl_price?: number | null;
+  tp_price?: number | null;
+  size_notional?: number | null;
+  risk_amount?: number | null;
+  rr_net?: number | null;
+  invalidation_rule?: string | null;
+  entry_order_type?: string | null;
+  exit_reason?: string | null;
 }
 
 export interface SymbolState {

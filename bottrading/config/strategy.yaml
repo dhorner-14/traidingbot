@@ -1,0 +1,17 @@
+# Parámetros de la estrategia (WP-4). El LLM NO puede leerlos ni modificarlos.
+# Los valores numéricos son PUNTOS DE PARTIDA: se afinan solo con VA o walk-forward dentro de TR (nunca con TE),
+# se congelan y se registran con su tabla de respaldo en docs/ESTRATEGIA.md.
+atr_period: 14
+sl_mode: atr                  # atr: entrada − sl_atr_mult·ATR | swing: mínimo de los últimos swing_lookback lows − 1 tick
+sl_atr_mult: 1.5
+tp_atr_mult: 3.0
+swing_lookback: 10
+max_hold_days: 10             # salida por tiempo
+min_rr_net: 1.0               # RR neto mínimo (con costos de ida y vuelta) para aceptar una entrada
+# Tipo de orden de entrada. market: se llena seguro al precio de mercado (taker + spread + deslizamiento).
+# limit: orden maker en cierre − entry_limit_offset_atr·ATR que vence a las entry_expiry_hours horas; más barata pero
+# puede no llenarse. Justificación del valor elegido en docs/ESTRATEGIA.md.
+entry_order_type: market
+entry_limit_offset_atr: 0.25
+entry_expiry_hours: 24
+fill_participation: 0.10      # fracción máxima del volumen de la vela que puede llenar una orden de entrada

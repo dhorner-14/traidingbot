@@ -63,10 +63,12 @@ def test_api_metrics_match_backtest_formulas(make_agent, db):
     a.liquidate("replay", prices={s: a.mexc.data[s][-1].close for s in a.risk.symbols})
     perf = a.performance("replay")
     pnls = [o["pnl"] for o in db.orders("replay", None, 1000) if o["side"] == "sell" and o["status"] == "executed"]
-    assert perf["operaciones"] == len(pnls) == 4
+    # Desde el WP-4 una operación puede cerrarse por SL, TP, tiempo o liquidación: se cuentan las reales.
+    assert perf["operaciones"] == len(pnls) >= 4
     assert perf["win_rate"] == M.win_rate(pnls)
     assert perf["costos"]["total"] > 0 and 0 <= perf["exposicion"] <= 1
     final = sum(s["cash"] for s in db.all_sleeves("replay").values())
     assert perf["rendimiento_total"] == pytest.approx(final / a.risk.initial_capital - 1, abs=1e-9)
     one = a.performance("replay", "BTCUSDT")
-    assert one["operaciones"] == 1 and one["symbol"] == "BTCUSDT"
+    btc = [o for o in db.orders("replay", "BTCUSDT", 1000) if o["side"] == "sell" and o["status"] == "executed"]
+    assert one["operaciones"] == len(btc) >= 1 and one["symbol"] == "BTCUSDT"
