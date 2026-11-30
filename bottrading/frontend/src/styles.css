@@ -177,3 +177,4 @@ th { color: var(--muted); font-weight: 500; font-size: .82rem; }
 .live.conectado { color: var(--gain); }
 .live.reconectando { color: var(--warn); }
 .live.sondeo { color: var(--muted); }
+.ind-vwap { stroke: #00b894; stroke-width: 2; stroke-dasharray: 1 0; }

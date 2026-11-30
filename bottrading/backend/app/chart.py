@@ -9,7 +9,7 @@ import math
 
 import numpy as np
 
-from .indicators import atr_wilder, bollinger, macd, rsi_wilder, sma
+from .indicators import atr_wilder, bollinger, macd, rsi_wilder, sma, vwap_rolling
 
 
 def _clean(a) -> list:
@@ -47,6 +47,10 @@ def chart_payload(symbol: str, interval: str, candles: list, orders: list, sleev
             "rsi14": _clean(rsi_wilder(c, 14)) if len(c) else [],
             "macd": _clean(m["macd"]), "macd_signal": _clean(m["signal"]), "macd_hist": _clean(m["hist"]),
             "atr14": _clean(atr_wilder(h, l_, c, 14)) if len(c) else [],
+            # VWAP intradía (WP-24): ventana de un día de velas del intervalo; en diario no aplica
+            "vwap": (_clean(vwap_rolling(h, l_, c, np.array([x.volume for x in candles], float),
+                                         {"4h": 6, "60m": 24, "15m": 96}[interval]))
+                     if interval in ("4h", "60m", "15m") and len(c) else []),
         },
         "marcadores": markers,
         "niveles": levels,

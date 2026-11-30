@@ -277,7 +277,7 @@ class Agent:
         señal contraria o tiempo. Todo se guarda en una sola transacción."""
         last = candles[-1]
         date = candle_date(last)
-        if self.db.is_processed(mode, symbol, last.open_time):
+        if self.db.is_processed(mode, symbol, last.open_time, self.strategy.decision_interval):
             self.db.log_event("info", "agent", "duplicate", f"Vela {date} de {symbol} ya procesada ({mode}); se ignora", symbol)
             return {"symbol": symbol, "skipped": "duplicado"}
 
@@ -474,7 +474,8 @@ class Agent:
                  "modelo": model.info() if hasattr(model, "info") else None,
                  "ordenes_trabajo": list(changed.values())}
         if not self.db.record_step(mode, symbol, last.open_time, decision, None, eq_row, new_sleeve,
-                                   orders=fill_rows, extra=persist_orders, audit=audit):
+                                   orders=fill_rows, extra=persist_orders, audit=audit,
+                                   interval=self.strategy.decision_interval):
             return {"symbol": symbol, "skipped": "duplicado"}
         self._update_streak(mode, [r["pnl"] for r in fill_rows if r["side"] == "sell" and r["status"] == "executed"
                                    and r.get("pnl") is not None], symbol)
@@ -530,7 +531,13 @@ class Agent:
 
     def chart_candles(self, symbol: str, interval: str = "1d", limit: int = 200) -> list:
         """Velas cerradas para el gráfico (no intervienen en la decisión)."""
-        return self.mexc.closed_candles(symbol, limit=limit)
+        if interval == self.strategy.decision_interval:
+            return self.mexc.closed_candles(symbol, limit=limit)
+        try:
+            return self.mexc.closed_candles(symbol, limit=limit, interval=interval)
+        except TypeError as exc:                        # fuentes sin intradía (demo, CSV del backtest)
+            from .errors import InvalidCandleData
+            raise InvalidCandleData(f"Esta fuente de datos solo tiene velas diarias; {interval} no disponible.") from exc
 
     def _book(self, mode: str, symbol: str, side: str, notional: float | None = None, qty: float | None = None):
         """Deslizamiento medido con el libro público (WP-22). Solo en vivo; si el libro no responde, None."""
@@ -701,7 +708,7 @@ class Agent:
                 try:
                     candles = self.mexc.closed_candles(symbol, limit=MIN_HISTORY)
                     last = candles[-1]
-                    if self.db.is_processed("live", symbol, last.open_time):
+                    if self.db.is_processed("live", symbol, last.open_time, self.strategy.decision_interval):
                         # Sin vela nueva no se decide nada, pero se actualiza el precio de mercado para mostrar
                         # el patrimonio al momento (solo visual: no cambia el riesgo ni las decisiones).
                         px = self.mexc.price(symbol)

@@ -560,3 +560,25 @@ de la rúbrica sube.
   - Las velas de la demo son anteriores a TE y terminan ayer.
   - Las rutas vacías usan los valores por defecto.
 - **Rúbrica:** criterio 1, Calidad y entrega; criterio transversal, Seguridad → nivel 4. Entregable nº 1.
+
+## WP-24 · Temporalidades
+
+- **Qué cambió:**
+  - `MexcClient.closed_candles(symbol, limit, interval)` con `1d`, `4h`, `60m` y `15m`. Se verificó contra MEXC
+    que `1h` no existe.
+  - `INTERVAL_MS` reemplaza a `DAY_MS` en la separación de velas cerradas y en `validate_candles` (huecos,
+    duplicados y orden por intervalo).
+  - `decision_interval: 1d` (validado) y `display_intervals` en `strategy.yaml`.
+  - La idempotencia incluye el intervalo (`processed_v2`, migración 12; conserva las marcas existentes sin borrar
+    nada).
+  - `GET /api/candles` usa `display_intervals` y agrega VWAP intradía.
+  - Selector de temporalidad en el gráfico, con horas UTC y el aviso de que las decisiones son diarias.
+  - `docs/DATOS.md`: zona horaria, velas cerradas, política de huecos y la nota de 16:00 → 00:00 UTC.
+- **Pruebas:** `tests/test_timeframes.py` (8 pruebas) cubre:
+  - Velas de 4 h: cierre y vela abierta, hueco y duplicado rechazados.
+  - El intervalo no soportado.
+  - La idempotencia por intervalo y la migración.
+  - Decisiones solo diarias.
+  - El gráfico cambia de temporalidad sin tocar decisiones.
+  - Una fuente sin intradía responde 503.
+- **Rúbrica:** criterio 2, Velas y datos (temporalidades) → nivel 4.

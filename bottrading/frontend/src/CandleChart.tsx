@@ -8,16 +8,21 @@ type Series = (number | null)[];
 interface Marker { t: number; tipo: "entrada" | "salida"; precio: number | null; motivo: string | null; pnl: number | null }
 interface ChartData {
   symbol: string; interval: string; n: number; candles: Bar[];
-  indicadores: { sma20: Series; bb_upper: Series; bb_middle: Series; bb_lower: Series; rsi14: Series; macd: Series; macd_signal: Series; macd_hist: Series; atr14: Series };
+  indicadores: { sma20: Series; bb_upper: Series; bb_middle: Series; bb_lower: Series; rsi14: Series; macd: Series; macd_signal: Series; macd_hist: Series; atr14: Series; vwap: Series };
   marcadores: Marker[];
   niveles: { sl: number | null; tp: number | null; entrada: number | null; pendientes: { precio: number | null }[] };
 }
-type Toggle = "sma" | "bb" | "niveles" | "rsi" | "macd";
-const LABEL: Record<Toggle, string> = { sma: "SMA20", bb: "Bollinger", niveles: "SL / TP", rsi: "RSI", macd: "MACD" };
+type Toggle = "sma" | "bb" | "vwap" | "niveles" | "rsi" | "macd";
+const LABEL: Record<Toggle, string> = { sma: "SMA20", bb: "Bollinger", vwap: "VWAP", niveles: "SL / TP", rsi: "RSI", macd: "MACD" };
+// WP-24: temporalidades solo para el gráfico; las decisiones siempre usan velas diarias cerradas.
+const INTERVALS = ["1d", "4h", "60m", "15m"] as const;
+type Interval = (typeof INTERVALS)[number];
+const IV_LABEL: Record<Interval, string> = { "1d": "Diario", "4h": "4 h", "60m": "1 h", "15m": "15 min" };
 // Los botones hacen de leyenda: misma muestra de color que la serie que activan.
-const SWATCH: Partial<Record<Toggle, string>> = { sma: "#257de0", bb: "#f47230", rsi: "#257de0" };
+const SWATCH: Partial<Record<Toggle, string>> = { sma: "#257de0", bb: "#f47230", vwap: "#00b894", rsi: "#257de0" };
 
 const day = (t: number) => new Date(t).toISOString().slice(0, 10);
+const stamp = (t: number, iv: string) => (iv === "1d" ? day(t) : new Date(t).toISOString().slice(0, 16).replace("T", " ") + " UTC");
 const fmt = (v: number | null | undefined, d = 2) => (v == null ? "—" : v.toLocaleString("es", { maximumFractionDigits: d }));
 
 function path(vals: Series, x: (i: number) => number, y: (v: number) => number): string {
@@ -34,7 +39,8 @@ export default function CandleChart({ symbol, mode, apiKey }: { symbol: string; 
   const [data, setData] = useState<ChartData | null>(null);
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(true);
-  const [on, setOn] = useState<Record<Toggle, boolean>>({ sma: true, bb: true, niveles: true, rsi: true, macd: false });
+  const [on, setOn] = useState<Record<Toggle, boolean>>({ sma: true, bb: true, vwap: true, niveles: true, rsi: true, macd: false });
+  const [iv, setIv] = useState<Interval>("1d");
   const [hover, setHover] = useState<number | null>(null);
   const [table, setTable] = useState(false);
   const [width, setWidth] = useState(720);
@@ -43,14 +49,14 @@ export default function CandleChart({ symbol, mode, apiKey }: { symbol: string; 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const d = await api<ChartData>(`/api/candles?symbol=${symbol}&interval=1d&limit=200&mode=${mode}`, apiKey);
+      const d = await api<ChartData>(`/api/candles?symbol=${symbol}&interval=${iv}&limit=200&mode=${mode}`, apiKey);
       setData(d); setErr("");
     } catch (e) {
       setErr(e instanceof ApiError ? e.message : "No se pudo cargar el gráfico.");
     } finally {
       setLoading(false);
     }
-  }, [symbol, mode, apiKey]);
+  }, [symbol, mode, apiKey, iv]);
 
   useEffect(() => { setData(null); load(); const id = setInterval(load, 60000); return () => clearInterval(id); }, [load]);
   useEffect(() => {
@@ -62,6 +68,10 @@ export default function CandleChart({ symbol, mode, apiKey }: { symbol: string; 
   }, []);
 
   const toolbar = (
+    <>
+    <div className="seg" role="group" aria-label="Temporalidad del gráfico (las decisiones siempre son diarias)">
+      {INTERVALS.map((x) => <button key={x} aria-pressed={iv === x} onClick={() => setIv(x)}>{IV_LABEL[x]}</button>)}
+    </div>
     <div className="toolbar" role="group" aria-label="Indicadores del gráfico">
       {(Object.keys(LABEL) as Toggle[]).map((k) => (
         <button key={k} aria-pressed={on[k]} className={on[k] ? "chip on" : "chip"} onClick={() => setOn({ ...on, [k]: !on[k] })}>
@@ -70,6 +80,7 @@ export default function CandleChart({ symbol, mode, apiKey }: { symbol: string; 
       ))}
       <button className="chip" aria-pressed={table} onClick={() => setTable(!table)}>{table ? "Ver gráfico" : "Ver tabla"}</button>
     </div>
+    </>
   );
 
   if (loading && !data) {
@@ -78,7 +89,8 @@ export default function CandleChart({ symbol, mode, apiKey }: { symbol: string; 
   if (err && !data) {
     return (
       <div ref={box} className="candle-box">
-        <div className="msg error" role="alert">No se pudo cargar el gráfico: {err}</div>
+        {toolbar}
+        <div className="msg error" role="alert">No se pudo cargar el gráfico ({IV_LABEL[iv]}): {err}</div>
         <button className="primary" onClick={load}>Reintentar</button>
       </div>
     );
@@ -121,7 +133,7 @@ export default function CandleChart({ symbol, mode, apiKey }: { symbol: string; 
       {table ? (
         <div className="table-wrap">
           <table>
-            <caption>Últimas 20 velas cerradas de {symbol} (1d)</caption>
+            <caption>Últimas 20 velas cerradas de {symbol} ({IV_LABEL[iv]})</caption>
             <thead><tr><th>Fecha</th><th>Apertura</th><th>Máximo</th><th>Mínimo</th><th>Cierre</th><th>SMA20</th><th>RSI14</th></tr></thead>
             <tbody>
               {bars.slice(-20).reverse().map((b) => { const i = data.candles.indexOf(b); return (
@@ -133,9 +145,9 @@ export default function CandleChart({ symbol, mode, apiKey }: { symbol: string; 
       ) : (
         <>
           <div className="chart-tip" aria-live="polite">
-            {h ? <>{day(h.t)} · A {fmt(h.o)} · M {fmt(h.h)} · m {fmt(h.l)} · C <b>{fmt(h.c)}</b>
+            {h ? <>{stamp(h.t, data.interval)} · A {fmt(h.o)} · M {fmt(h.h)} · m {fmt(h.l)} · C <b>{fmt(h.c)}</b>
               {on.sma && <> · SMA20 {fmt(I.sma20[off + hover!])}</>}{on.rsi && <> · RSI {fmt(I.rsi14[off + hover!], 1)}</>}</>
-              : <>{symbol} · último cierre <b>{fmt(last.c)}</b> ({day(last.t)}) · pasa el cursor sobre una vela</>}
+              : <>{symbol} · {IV_LABEL[iv]} · último cierre <b>{fmt(last.c)}</b> ({stamp(last.t, data.interval)}) · pasa el cursor sobre una vela</>}
           </div>
           <svg viewBox={`0 0 ${W} ${hMain}`} width="100%" role="img" onMouseMove={onMove} onMouseLeave={() => setHover(null)}
             aria-label={`Velas diarias de ${symbol}: ${bars.length} velas, último cierre ${fmt(last.c)}. Usa «Ver tabla» para los valores.`}>
@@ -153,6 +165,7 @@ export default function CandleChart({ symbol, mode, apiKey }: { symbol: string; 
               );
             })}
             {on.sma && <path d={path(sl(I.sma20), x, y)} className="ind-sma" fill="none" />}
+            {on.vwap && I.vwap.length > 0 && <path d={path(sl(I.vwap), x, y)} className="ind-vwap" fill="none" />}
             {on.niveles && lv.sl != null && <g className="lvl sl"><line x1={PAD.l} x2={W - PAD.r} y1={y(lv.sl)} y2={y(lv.sl)} /><text x={W - PAD.r + 4} y={y(lv.sl) + 3}>SL {fmt(lv.sl)}</text></g>}
             {on.niveles && lv.tp != null && <g className="lvl tp"><line x1={PAD.l} x2={W - PAD.r} y1={y(lv.tp)} y2={y(lv.tp)} /><text x={W - PAD.r + 4} y={y(lv.tp) + 3}>TP {fmt(lv.tp)}</text></g>}
             {data.marcadores.map((m, k) => {
@@ -189,7 +202,7 @@ export default function CandleChart({ symbol, mode, apiKey }: { symbol: string; 
               </svg>
             );
           })()}
-          <p className="hint">Velas diarias cerradas de MEXC. ▲ entrada, ▼ salida. Las líneas SL/TP son de la posición abierta.</p>
+          <p className="hint">Velas cerradas de MEXC ({IV_LABEL[iv]}, horas en UTC). ▲ entrada, ▼ salida. Las líneas SL/TP son de la posición abierta. Las decisiones del bot siempre usan velas diarias.</p>
         </>
       )}
     </div>
