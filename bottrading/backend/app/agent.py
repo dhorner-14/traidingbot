@@ -281,9 +281,11 @@ class Agent:
         # predict_candles(velas OHLCV) → probabilidad, umbral propio `threshold` (p_min).
         forecast = model.predict_candles(candles) if hasattr(model, "predict_candles") else model.predict(closes)
         delta = getattr(model, "threshold", None)
+        is_prob = delta is not None
         if delta is None:
             delta = self.risk.symbol_rules[symbol].delta
-        signal = "comprar" if forecast > delta else "salir_o_efectivo"
+        above = forecast >= delta if is_prob else forecast > delta          # v2: prob ≥ p_min | v1: pronóstico > delta
+        signal = "comprar" if above else "salir_o_efectivo"
         ind = indicators(closes)
         busy = has_pos or pending_entry
         entry_ok, met, unmet, reg = entry_conditions(candles, signal == "comprar", self.strategy.filters())
@@ -298,8 +300,11 @@ class Agent:
         if strategy == "llm":
             snapshot = {
                 "simbolo": symbol, "fecha_vela": date, "cierre": last.close,
-                "pronostico_rendimiento": round(forecast, 6), "umbral_delta": delta,
-                "pronostico_supera_umbral": bool(forecast > delta), "senal_modelo": signal,
+                **({"probabilidad_tp_antes_que_sl": round(forecast, 4), "umbral_p_min": delta,
+                    "pronostico_supera_umbral": bool(above)} if is_prob else
+                   {"pronostico_rendimiento": round(forecast, 6), "umbral_delta": delta,
+                    "pronostico_supera_umbral": bool(forecast > delta)}),
+                "senal_modelo": signal,
                 "accion_sugerida_por_modelo": rule_action,
                 "condiciones_entrada": {"cumplidas": met, "incumplidas": unmet},
                 "regimen": {"tendencia": reg["tendencia"], "volatilidad": reg["volatilidad"]},

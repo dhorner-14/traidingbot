@@ -98,7 +98,7 @@ def test_block_bootstrap():
 def test_exported_classifier_reproduces_dataset_probabilities():
     """El modelo exportado (si existe) calcula sus variables con las velas y coincide con las del conjunto de datos."""
     import pickle
-    d = ROOT / "models" / "clasificador"
+    d = ROOT / "models" / "clasificador" / "wp9"
     if not (d / "model.pkl").exists():
         pytest.skip("sin modelo exportado")
     contract = json.loads((d / "contract.json").read_text(encoding="utf-8"))

@@ -23,3 +23,6 @@ entry_filters:
   vol_percentile_max: 0.80    # ATR14/precio por debajo de su percentil 80 ...
   vol_lookback: 100           # ... de las últimas 100 velas
   atr_period: 14
+# Conjunto de modelos (WP-10): protocolo = models/<PAR>/ (regresión, contrato v1); clasificador =
+# models/clasificador/ (probabilidad calibrada, contrato v2, umbral p_min del contrato).
+modelo: clasificador

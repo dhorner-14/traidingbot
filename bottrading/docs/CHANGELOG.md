@@ -227,3 +227,40 @@ de la rúbrica sube.
   - El bootstrap por bloques.
   - El modelo exportado coincide con el conjunto de datos y con su sha256.
 - **Rúbrica:** criterio 3, Modelos ML y DL comparados (nivel 4 al agregar la evidencia de Colab T4).
+
+## WP-10 · Calibración, `p_min` y contrato v2
+
+- **Qué cambió:**
+  - La enmienda 2 del pre-registro se commiteó antes de correr.
+  - `scripts/calibrate.py`:
+    - Calibra el modelo elegido con Platt: el modelo usa el 80 % inicial de TR y el calibrador el 20 % final, tras
+      una purga de 20 días. VA no interviene en el calibrador.
+    - Genera el diagrama de confiabilidad de 10 cuantiles con Brier y ECE (`docs/evidencia/calibracion_va.png` y
+      `calibracion.json`).
+    - Elige `p_min` en VA entre los candidatos pre-registrados y compara 12 variantes de estrategia en VA y en los 4
+      pliegues.
+    - Congela los artefactos en `models/clasificador/` con el contrato v2 (`features.json`: `output`, `label`,
+      `horizon_days`, `calibrator`, `p_min`, `model_version`, `artifacts_sha256`).
+  - `model.py`:
+    - Verifica los hashes **antes** de cualquier `pickle.load` y se niega a cargar si no coinciden.
+    - Devuelve una probabilidad calibrada en [0, 1] con las velas OHLCV y mantiene el contrato v1.
+    - `load_models(..., kind)`.
+  - `strategy.yaml` gana `modelo: clasificador`.
+  - El agente usa `prob ≥ p_min` del contrato. La instantánea del LLM y la UI muestran la probabilidad.
+  - La exportación del WP-9 pasa a `models/clasificador/wp9/`.
+- **Resultado (por código):**
+  - Platt mejora un poco la calibración.
+  - `p_min` = 0.35, con −0.13 % en VA y 6 operaciones.
+  - Se mantiene la estrategia de partida.
+  - El umbral de equilibrio (≈ 0.35) está por encima de la frecuencia real de todos los deciles: no hay señal
+    explotable.
+  - Hallazgo documentado y no aplicado: la salida por señal contraria cierra las operaciones a los 1–2 días.
+- **Pruebas:** `tests/test_model_v2.py` cubre:
+  - La probabilidad queda en [0, 1].
+  - `p_min` sale del contrato.
+  - Se rechaza un artefacto alterado sin llamar a `pickle.load`.
+  - Se rechazan contratos inválidos o incompletos.
+  - Selección del conjunto de modelos.
+  - El agente usa el `p_min` del contrato.
+  - El modelo congelado carga y responde.
+- **Rúbrica:** criterio 3, Calibración y probabilidad → nivel 4.

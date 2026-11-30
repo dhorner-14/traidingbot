@@ -85,3 +85,46 @@ def select_model(rows: list[dict]) -> dict:
     return {"elegido": chosen["modelo"], "elegibles": [r["modelo"] for r in eligible],
             "dentro_de_1se": [r["modelo"] for r in ok], "mejor_brier": best_b["modelo"], "mejor_pnl": best_p["modelo"],
             "motivo": "el más simple dentro de 1 error estándar del mejor en Brier medio y en PnL neto de VA"}
+
+
+# ------------------------------------------------------------------------------------------------ calibración (WP-10)
+class PlattCalibrator:
+    """Platt: regresión logística (2 parámetros) sobre el logit de la probabilidad sin calibrar."""
+
+    def fit(self, p, y):
+        from sklearn.linear_model import LogisticRegression
+        self.lr = LogisticRegression(C=1e6, max_iter=1000).fit(_logit(p)[:, None], np.asarray(y, int))
+        return self
+
+    def transform(self, p) -> np.ndarray:
+        return self.lr.predict_proba(_logit(p)[:, None])[:, 1]
+
+    @property
+    def params(self) -> dict:
+        return {"a": float(self.lr.coef_[0, 0]), "b": float(self.lr.intercept_[0])}
+
+
+class IsotonicCalibrator:
+    def fit(self, p, y):
+        from sklearn.isotonic import IsotonicRegression
+        self.iso = IsotonicRegression(out_of_bounds="clip", y_min=0, y_max=1).fit(np.asarray(p, float), np.asarray(y, int))
+        return self
+
+    def transform(self, p) -> np.ndarray:
+        return self.iso.predict(np.asarray(p, float))
+
+
+def _logit(p) -> np.ndarray:
+    p = np.clip(np.asarray(p, float), 1e-6, 1 - 1e-6)
+    return np.log(p / (1 - p))
+
+
+def reliability(y, p, bins: int = 10) -> dict:
+    """Diagrama de confiabilidad por cuantiles de la probabilidad predicha, Brier y ECE (ponderado por bin)."""
+    y, p = np.asarray(y, float), np.asarray(p, float)
+    order = np.argsort(p, kind="stable")
+    groups = [g for g in np.array_split(order, bins) if len(g)]
+    rows = [{"p_media": float(p[g].mean()), "tasa_real": float(y[g].mean()), "n": int(len(g)),
+             "p_min_bin": float(p[g].min()), "p_max_bin": float(p[g].max())} for g in groups]
+    ece = sum(r["n"] * abs(r["p_media"] - r["tasa_real"]) for r in rows) / len(y)
+    return {"bins": rows, "brier": float(np.mean((p - y) ** 2)), "ece": float(ece), "n": int(len(y))}

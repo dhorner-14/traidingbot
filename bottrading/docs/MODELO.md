@@ -331,3 +331,84 @@ Generado por `scripts/train_models.py` el 2026-11-30 (commit `6cc7814 + cambios 
   complejo.
 - El modelo elegido se exporta en `models/clasificador/` (`model.pkl` y `contract.json` con su sha256). Todavía no
   reemplaza al modelo del protocolo en el bot. Esa integración, con calibración y verificación de hash, es el WP-10.
+
+## Calibración, `p_min` y estrategia congelada (WP-10)
+
+<!-- CALIBRACION:INICIO -->
+Generado por `scripts/calibrate.py` el 2026-11-30 (commit `5e7b00d`), modelo `logistica`. Calibrador ajustado con TR desde 2024-02-11 hasta 2024-12-05 (1196 filas); el modelo usa TR hasta 2024-01-21. Gráfica: `docs/evidencia/calibracion_va.png`.
+
+![Confiabilidad en VA](evidencia/calibracion_va.png)
+
+| Probabilidades en VA | Brier | ECE |
+|---|---|---|
+| Sin calibrar | 0.1217 | 0.0448 |
+| Platt (la que se usa) | 0.1205 | 0.0384 |
+| Isotónica (solo comparación) | 0.1220 | 0.0456 |
+
+| Decil | p media (Platt) | Frecuencia real | Filas |
+|---|---|---|---|
+| 1 | 0.062 | 0.038 | 130 |
+| 2 | 0.100 | 0.092 | 130 |
+| 3 | 0.117 | 0.077 | 130 |
+| 4 | 0.132 | 0.092 | 130 |
+| 5 | 0.147 | 0.108 | 130 |
+| 6 | 0.162 | 0.208 | 130 |
+| 7 | 0.180 | 0.146 | 130 |
+| 8 | 0.201 | 0.238 | 130 |
+| 9 | 0.233 | 0.246 | 130 |
+| 10 | 0.296 | 0.192 | 130 |
+
+Probabilidad de equilibrio de la operación de partida: p* ≈ 0.346 (SL/TP por ATR con ATR/precio mediano de VA 0.058 y costo de ida y vuelta 0.340 %; no incluye las salidas por tiempo).
+
+### `p_min` en VA (estrategia de partida)
+
+| p_min | Rend. neto | Sharpe | Operaciones | Acierto | Elegible (≥ 5 op.) |
+|---|---|---|---|---|---|
+| 0.20 | -0.51 % | -1.07 | 4 | 25.00 % | no |
+| 0.25 | -0.67 % | -1.50 | 4 | 0.00 % | no |
+| 0.30 | -0.19 % | -0.42 | 7 | 28.57 % | sí |
+| 0.35 | -0.13 % | -0.35 | 6 | 16.67 % | sí |
+| 0.40 | -0.21 % | -0.85 | 2 | 50.00 % | no |
+
+**`p_min` congelado = 0.35** (mayor Sharpe neto en VA entre los candidatos con ≥ 5 operaciones). Queda en el contrato (`models/clasificador/features.json`), no en el código.
+
+### Estrategia (regla 8, con `p_min` = 0.35): Sharpe neto
+
+| SL/TP (ATR) | Filtros WP-7 | Entrada | VA | F1 | F2 | F3 | F4 | Gana en VA | Pliegues ganados | Reemplaza |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1.5/3 (partida) | sí | market | -0.35 (6) | — (0) | — (0) | — (0) | -0.68 (15) | no | 0 | no |
+| 1.5/3 | sí | limit | 1.06 (5) | — (0) | — (0) | — (0) | -1.40 (3) | sí | 0 | no |
+| 1.5/3 | no | market | -0.35 (6) | — (0) | — (0) | — (0) | -1.22 (8) | no | 0 | no |
+| 1.5/3 | no | limit | 1.06 (5) | — (0) | — (0) | — (0) | -1.40 (3) | sí | 0 | no |
+| 2/4 | sí | market | -0.35 (6) | — (0) | — (0) | — (0) | -0.65 (15) | sí | 1 | no |
+| 2/4 | sí | limit | 1.06 (5) | — (0) | — (0) | — (0) | -1.40 (3) | sí | 0 | no |
+| 2/4 | no | market | -0.35 (6) | — (0) | — (0) | — (0) | -1.22 (8) | sí | 0 | no |
+| 2/4 | no | limit | 1.06 (5) | — (0) | — (0) | — (0) | -1.40 (3) | sí | 0 | no |
+| 1/2 | sí | market | -0.20 (6) | — (0) | — (0) | — (0) | -0.61 (15) | sí | 1 | no |
+| 1/2 | sí | limit | 1.21 (5) | — (0) | — (0) | — (0) | -1.39 (3) | sí | 0 | no |
+| 1/2 | no | market | -0.20 (6) | — (0) | — (0) | — (0) | -1.38 (8) | sí | 0 | no |
+| 1/2 | no | limit | 1.21 (5) | — (0) | — (0) | — (0) | -1.39 (3) | sí | 0 | no |
+
+Entre paréntesis, las operaciones cerradas. **Ninguna alternativa cumple la regla: se congelan los valores de partida** (1.5/3 ATR, filtros, mercado).
+<!-- CALIBRACION:FIN -->
+
+**Lectura (cifras en las tablas de arriba, generadas por código):**
+
+- **Calibración:** Platt baja ligeramente el Brier y el ECE en VA. El diagrama muestra probabilidades bien ordenadas
+  hasta ≈ 0.25. El decil más alto está sobreestimado: predice ≈ 0.30 y en la realidad ocurre ≈ 0.19. La isotónica
+  no mejora a Platt (se reporta solo como comparación).
+- **El umbral queda por encima de casi todas las predicciones:** la probabilidad de equilibrio de la operación
+  (≈ 0.35) es mayor que la frecuencia real de TP de cualquier decil de VA. El modelo no identifica días en los que
+  la operación tenga esperanza positiva. Con `p_min` = 0.35 se opera muy poco (6 operaciones en VA) y en los
+  pliegues F1–F3 no se opera nada.
+- **`p_min` = 0.35** se eligió con la regla de la enmienda 2. Su resultado en VA sigue siendo negativo.
+- **Estrategia:** ninguna alternativa gana en VA y en 3 de 4 pliegues, así que se congelan los valores de partida.
+- **Hallazgo (sin aplicar):** con el modelo v2 congelado, las 6 operaciones de VA terminan por **señal contraria**
+  a los 1–2 días: la probabilidad del día siguiente baja de `p_min` y la regla «si el modelo deja de dar señal, se
+  vende» cierra la posición. Por eso cambiar SL/TP casi no mueve el resultado. Esa salida no está alineada con la
+  etiqueta, que supone mantener la operación hasta SL, TP o 10 días. Corregirla ahora sería cambiar la estrategia
+  después de ver VA, fuera de la grilla pre-registrada. Queda como decisión del usuario: una enmienda 3 que lo
+  justifique antes de cualquier corrida nueva, o dejarlo así y reportarlo.
+- **Verificación de integración:** el modelo cargado desde `models/clasificador/` (que calcula sus variables con las
+  velas y comprueba sus hashes) reproduce exactamente el backtest con las probabilidades precalculadas: −0.13 %,
+  Sharpe −0.35, 6 operaciones.

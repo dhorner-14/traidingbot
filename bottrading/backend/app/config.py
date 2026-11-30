@@ -39,6 +39,7 @@ class StrategyConfig:
     entry_expiry_hours: float = 24
     fill_participation: float = 0.10
     entry_filters: dict = field(default_factory=dict)      # WP-7: ver strategy.EntryFilters
+    modelo: str = "protocolo"                               # WP-10: protocolo (v1, por par) | clasificador (v2)
 
     def filters(self):
         from .strategy import EntryFilters
@@ -61,6 +62,8 @@ class StrategyConfig:
             raise ConfigError("strategy.yaml: fill_participation debe estar en (0, 1].")
         if self.entry_limit_offset_atr < 0:
             raise ConfigError("strategy.yaml: entry_limit_offset_atr no puede ser negativo.")
+        if self.modelo not in ("protocolo", "clasificador"):
+            raise ConfigError("strategy.yaml: modelo debe ser 'protocolo' o 'clasificador'.")
         try:
             f = self.filters()
         except TypeError as exc:

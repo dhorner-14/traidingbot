@@ -1,0 +1,65 @@
+{
+  "contract_version": 2,
+  "output": "probability",
+  "label": "tp_before_sl",
+  "horizon_days": 10,
+  "model_type": "logistica",
+  "model_version": "logistica-platt-2026-11-30",
+  "variables": [
+    "r_t-19",
+    "r_t-18",
+    "r_t-17",
+    "r_t-16",
+    "r_t-15",
+    "r_t-14",
+    "r_t-13",
+    "r_t-12",
+    "r_t-11",
+    "r_t-10",
+    "r_t-9",
+    "r_t-8",
+    "r_t-7",
+    "r_t-6",
+    "r_t-5",
+    "r_t-4",
+    "r_t-3",
+    "r_t-2",
+    "r_t-1",
+    "r_t-0",
+    "dist_sma20",
+    "dist_sma50",
+    "vol20",
+    "rsi14",
+    "macd_hist_rel",
+    "bb_pctb",
+    "atr_rel",
+    "vol_ratio20"
+  ],
+  "calibrator": "calibrator.pkl",
+  "p_min": 0.35,
+  "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "ADAUSDT"
+  ],
+  "entrenamiento": {
+    "base_hasta": "2024-01-21",
+    "calibracion_desde": "2024-02-11",
+    "calibracion_hasta": "2024-12-05",
+    "filas_base": 5063,
+    "filas_calibracion": 1196,
+    "platt": {
+      "a": 0.9346773060421003,
+      "b": -0.21560658486246514
+    }
+  },
+  "seleccion_wp9": "logistica",
+  "generado": "2026-11-30",
+  "commit": "5e7b00d",
+  "artifacts_sha256": {
+    "model.pkl": "d7f80b28d830edc02fc3ebf5ec37621b350499d0dd501d1c83b0be0e232e023e",
+    "scaler.pkl": "56736a22f228531ee7a0948ba44db7f48e7714ea1ab0563b107197625fee5c25",
+    "calibrator.pkl": "1f72ae3c5af8c089e62e411dd484841b32676ec3760c0e29581a14a303362cf3"
+  }
+}
