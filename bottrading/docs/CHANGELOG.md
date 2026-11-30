@@ -582,3 +582,30 @@ de la rúbrica sube.
   - El gráfico cambia de temporalidad sin tocar decisiones.
   - Una fuente sin intradía responde 503.
 - **Rúbrica:** criterio 2, Velas y datos (temporalidades) → nivel 4.
+
+## WP-25 · Entregables, matriz de evidencia y guion de la demo
+
+- **Qué cambió:**
+  - `docs/INFORME_ESTRATEGIA.md` (entregable nº 3), generado por `scripts/build_strategy_report.py`. Corre la
+    configuración congelada en VA con el mismo `Agent` y los tres perfiles de costos. Incluye:
+    - las reglas leídas de la configuración;
+    - las métricas con comisiones, spread y deslizamiento desglosados, el acierto de equilibrio y la comparación con
+      comprar y mantener;
+    - los pliegues, la tabla por régimen y una lectura honesta.
+  - `docs/evidencia/MATRIZ_RUBRICA.md`: los 35 indicadores con nivel reclamado, archivos, pruebas y comando.
+    - Cinco quedan en nivel 3, cada una con lo que falta: Calidad y entrega (CI verde en GitHub), Comparación con
+      línea base y Del modelo al PnL (WP-11B), Modelos (MLP/LSTM en Colab) y Aprendizaje de pesos (20 resultados
+      reales).
+  - `scripts/pre_delivery_check.py` verifica:
+    - la matriz: 35 filas, archivos existentes y pruebas citadas que pasan;
+    - los 8 puntos de la lista de la rúbrica, con sus pruebas y comprobaciones;
+    - los 5 entregables;
+    - las suites del backend y del frontend, y el escaneo de secretos.
+
+    Deja `docs/evidencia/pre_delivery_check.md`.
+  - `docs/DEMO.md`: guion de 10 minutos en 8 pasos, con una repetición controlada marcada como *replay* y comandos
+    verificados.
+  - El máximo de pasos de la repetición sube a 120.
+- **Resultado:** `pre_delivery_check.py` termina **sin fallos**. Estimación propia con los niveles de la matriz:
+  ≈ 96.6 de 100. No es una calificación.
+- **Rúbrica:** entregables 1 a 5.
