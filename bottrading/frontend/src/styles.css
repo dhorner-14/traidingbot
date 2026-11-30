@@ -135,3 +135,39 @@ th { color: var(--muted); font-weight: 500; font-size: .82rem; }
 .vote.confirmar { color: #1a7f37; font-weight: 600; }
 .vote.vetar { color: #b42318; font-weight: 600; }
 .vote.abstener { color: #6b6b6b; }
+
+/* WP-18: gráfico de velas */
+.candle-box { display: grid; gap: 8px; min-width: 0; }
+.candle-box svg { display: block; overflow: visible; }
+.chip { padding: 4px 10px; font-size: .82rem; border-radius: 999px; }
+.chip.on, .chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.chart-tip { font-size: .85rem; color: var(--muted); min-height: 1.3em; }
+.grid { stroke: #e6e9ec; stroke-width: 1; }
+.cdl line { stroke-width: 1; }
+.cdl.up line, .cdl.up rect { stroke: var(--gain); fill: var(--gain); }
+.cdl.down line, .cdl.down rect { stroke: var(--loss); fill: var(--loss); }
+.ind-sma { stroke: #257de0; stroke-width: 2; }
+.ind-bb { stroke: #f47230; stroke-width: 1.5; stroke-dasharray: 4 3; }
+.ind-rsi { stroke: #257de0; stroke-width: 2; }
+.lvl line { stroke-width: 1.5; stroke-dasharray: 6 4; }
+.lvl text { font-size: 10px; font-weight: 700; }
+.lvl.sl line { stroke: var(--loss); } .lvl.sl text { fill: var(--loss); }
+.lvl.tp line { stroke: var(--gain); } .lvl.tp text { fill: var(--gain); }
+.mk { stroke: #fff; stroke-width: 1.5; }
+.mk.buy { fill: var(--gain); } .mk.sell { fill: var(--loss); }
+.hist.up { fill: var(--gain); opacity: .55; } .hist.down { fill: var(--loss); opacity: .55; }
+.crosshair { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 2; }
+.skeleton { height: 300px; border-radius: 8px; background: linear-gradient(90deg, #eef1f3 25%, #f7f9fa 37%, #eef1f3 63%); background-size: 400% 100%; animation: shimmer 1.4s ease infinite; }
+@keyframes shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+.table-wrap { overflow-x: auto; }
+
+/* Responsive (WP-18): los hijos de la cuadrícula pueden encogerse; las tablas anchas se desplazan dentro de su caja */
+.layout > *, .main, .main > section { min-width: 0; }
+.main section table { display: block; overflow-x: auto; max-width: 100%; }
+@media (max-width: 480px) {
+  .app { padding: 12px 10px 32px; }
+  .rail, .main > section { padding: 12px; }
+}
+.swatch { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.candle-box > button { justify-self: start; }

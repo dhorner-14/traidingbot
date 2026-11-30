@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, ApiError } from "./api";
 import EquityChart from "./EquityChart";
+import CandleChart from "./CandleChart";
 import PerformancePanel from "./PerformancePanel";
 import DecisionTrace from "./DecisionTrace";
 import RiskPanel from "./RiskPanel";
@@ -115,7 +116,7 @@ export default function App() {
       <header className="top">
         <div>
           <h1><span className="paper-badge" title="Simulación con dinero virtual: no existe ninguna ruta de órdenes reales">PAPER</span> Bot de trading</h1>
-          <p className="sub">Dinero virtual · datos públicos de MEXC · el LLM propone, el riesgo decide</p>
+          <p className="sub">Dinero virtual · datos públicos de MEXC · el riesgo veta; el LLM solo confirma o veta entradas</p>
         </div>
         <div className="controls">
           <span className={`state ${status.status}`} aria-live="polite">{STATUS_LABEL[status.status]}</span>
@@ -231,6 +232,11 @@ export default function App() {
             <h3>Desempeño del portafolio ({mode === "live" ? "en vivo" : "repetición"})</h3>
             <PerformancePanel m={metrics} />
             {d && <DecisionTrace id={d.id} apiKey={key} />}
+          </section>
+
+          <section aria-label="Gráfico de velas">
+            <h3>Velas de {symbol} con indicadores</h3>
+            {symbol && <CandleChart symbol={symbol} mode={mode} apiKey={key} />}
           </section>
 
           <section>

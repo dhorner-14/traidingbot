@@ -500,6 +500,10 @@ class Agent:
             out["latencia_consejo_ms"] = council_out["latencia_ms"]
         return out
 
+    def chart_candles(self, symbol: str, interval: str = "1d", limit: int = 200) -> list:
+        """Velas cerradas para el gráfico (no intervienen en la decisión)."""
+        return self.mexc.closed_candles(symbol, limit=limit)
+
     def model_status(self) -> str:
         """`ok` | `degradado`. Lo escribe el monitor de deriva (WP-11B, scripts/retrain_check.py)."""
         return self.db.get_state("model_status", "ok") or "ok"

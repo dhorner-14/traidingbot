@@ -60,6 +60,9 @@ class ChatBody(BaseModel):
     messages: list[ChatMessage] = Field(min_length=1, max_length=10)
 
 
+CHART_INTERVALS = ("1d",)            # el WP-24 agrega 4h, 60m y 15m
+
+
 def create_app(settings: Settings | None = None, agent: Agent | None = None, db: Database | None = None) -> FastAPI:
     settings = settings or load_settings()
     if agent is None:
@@ -183,6 +186,22 @@ def create_app(settings: Settings | None = None, agent: Agent | None = None, db:
         if body.confirm != "REARMAR":
             raise HTTPException(422, 'Para rearmar envía {"confirm": "REARMAR"}: es una acción explícita.')
         return agent.rearm(check_mode(mode))
+
+    @app.get("/api/candles", dependencies=auth)
+    def candles(symbol: str, interval: str = "1d", limit: int = Query(200, ge=30, le=500), mode: str = "live"):
+        """Velas cerradas + indicadores + marcadores de operaciones + niveles SL/TP (WP-18). Solo lectura."""
+        from .chart import chart_payload
+        mode = check_mode(mode)
+        if symbol not in agent.risk.symbols:
+            raise HTTPException(422, f"Símbolo no configurado: {symbol!r}. Opciones: {agent.risk.symbols}.")
+        if interval not in CHART_INTERVALS:
+            raise HTTPException(422, f"Intervalo no soportado: {interval!r}. Opciones: {list(CHART_INTERVALS)}.")
+        try:
+            cs = agent.chart_candles(symbol, interval, limit)
+        except (MexcUnavailable, InvalidCandleData) as exc:
+            raise HTTPException(503, str(exc))
+        return chart_payload(symbol, interval, cs, db.orders(mode, symbol, 100000), db.get_sleeve(mode, symbol),
+                             db.open_paper_orders(mode, symbol))
 
     @app.get("/api/risk/status", dependencies=auth)
     def risk_status(mode: str = "live"):
