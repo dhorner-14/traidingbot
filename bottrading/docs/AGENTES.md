@@ -38,3 +38,46 @@ Fear & Greed):
 El texto limpio viaja solo en el campo delimitado `datos_externos`, y el prompt de sistema lo declara como datos. El
 frontend muestra la `justificacion` como texto plano: React escapa el contenido y una prueba verifica que no se use
 `dangerouslySetInnerHTML`.
+
+## Consejo de agentes (WP-13)
+
+Paquete `backend/app/council/`, configuración en `config/council.yaml`.
+
+| Agente | Rol único | Qué recibe (y nada más) |
+|---|---|---|
+| `tecnico` | Evidencia técnica | Probabilidad del modelo y `p_min`, indicadores, rendimientos recientes, condiciones de entrada |
+| `riesgo` | Riesgo de esta operación | Plan (SL, TP, RR neto, riesgo en USDT, tamaño), drawdown, exposición, racha de pérdidas |
+| `regimen` | Régimen de mercado | Tendencia, volatilidad, medias y percentil de volatilidad |
+| `sentimiento` | Sentimiento general | Índice Fear & Greed de alternative.me en `datos_externos`, filtrado (WP-12) |
+
+- **Salida estructurada:** cada agente devuelve `{agente, voto: confirmar|vetar|abstener, confianza: 0..1, razon ≤
+  200}`. Se valida dos veces: con el `format` (esquema JSON) de Ollama y con Pydantic (`council.schema.parse_vote`).
+  Cualquier desviación da `InvalidLLMResponse`, por ejemplo:
+  - una acción como `comprar`;
+  - una confianza fuera de [0, 1];
+  - otro nombre de agente;
+  - una razón de más de 200 caracteres.
+- **Parámetros del LLM:** temperatura 0 y semilla fija 42.
+- **Sentimiento:** caché de 6 h. Si la fuente falla, el agente se abstiene sin consultar al LLM (falla suave).
+- **Coordinador determinista** (`council.coordinator`, código, no LLM):
+
+  ```
+  v_i = +1 confirmar | −1 vetar | 0 abstener      (pesos normalizados, Σ w_i = 1)
+  score   = Σ w_i · c_i · v_i                      ∈ [−1, 1]
+  p_final = σ(logit(p_modelo) + β · score)
+  confirma ⇔ score ≥ θ  y  p_final ≥ p_min
+  ```
+
+  También registra quién confirma, quién veta, quién se abstiene y los **conflictos** (pares que confirman contra
+  pares que vetan). El tamaño de la posición usa `p_modelo` (WP-5), nunca `p_final`: el LLM no influye en el tamaño.
+- **β, θ y pesos iniciales:** el `prompt.md` pide elegirlos en VA. Con el modelo y el `p_min` congelados hay solo
+  unas 11 entradas candidatas en VA (`docs/MODELO.md`), muy pocas para elegir tres parámetros sin sobreajustar. Por
+  eso se congelan valores **neutros**, declarados antes de cualquier corrida con LLM:
+  - pesos parejos (0.25);
+  - β = 1 (un consejo unánime con confianza 1 mueve el logit en ±1);
+  - θ = 0 (el consejo veta si el voto ponderado es negativo; las abstenciones no bloquean).
+
+  El WP-17 ajusta los pesos con una regla auditada a medida que se acumulan resultados.
+- **Eficiencia:** se consulta solo con una entrada candidata (WP-14), en serie (una GPU de 6 GB). El tiempo por
+  llamada y el plazo total están en `council.yaml` (`timeout_s` = 20 y `deadline_s` = 60). 4 agentes × ~10 s caben
+  en la regla de 2 minutos por decisión; el cargador rechaza un `deadline_s` > 110.

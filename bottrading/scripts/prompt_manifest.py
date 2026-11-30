@@ -39,7 +39,7 @@ def main():
         if name not in files or ver > files[name]["version"]:
             files[name] = {"archivo": p.name, "version": ver, "sha256": digest}
     mf.write_text(json.dumps({"prompts": dict(sorted(files.items()))}, indent=2, ensure_ascii=False) + "\n",
-                  encoding="utf-8")
+                  encoding="utf-8", newline="\n")
     for n, e in sorted(files.items()):
         print(f"{n}: v{e['version']} {e['sha256'][:12]}")
 

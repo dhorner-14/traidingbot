@@ -12,6 +12,7 @@ from .errors import InvalidLLMResponse, OllamaUnavailable
 from .prompts import Prompt, load_prompts
 
 ACCIONES = ("comprar", "mantener", "vender")
+SEED = 42                     # temperatura 0 y semilla fija: respuestas reproducibles
 
 JSON_SCHEMA = {
     "type": "object",
@@ -40,13 +41,14 @@ class OllamaClient:
         self.retries, self.base_delay, self._sleep = retries, base_delay, sleep
         self.http = session or requests.Session()
 
-    def _chat(self, messages: list[dict], use_schema=True) -> str:
+    def _chat(self, messages: list[dict], use_schema=True, fmt=None, timeout=None) -> str:
         body = {"model": self.model, "messages": messages, "stream": False,
-                "format": JSON_SCHEMA if use_schema else "json", "options": {"temperature": 0}}
+                "format": fmt or (JSON_SCHEMA if use_schema else "json"),
+                "options": {"temperature": 0, "seed": SEED}}
         last = ""
         for attempt in range(self.retries):
             try:
-                r = self.http.post(f"{self.base_url}/api/chat", json=body, timeout=self.timeout)
+                r = self.http.post(f"{self.base_url}/api/chat", json=body, timeout=timeout or self.timeout)
                 r.raise_for_status()
                 return r.json()["message"]["content"]
             except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as exc:
@@ -60,6 +62,13 @@ class OllamaClient:
         raise OllamaUnavailable(f"Ollama no respondió en {self.base_url} ({last}). Verifica que esté corriendo "
                                 f"(`ollama serve`) y que el modelo '{self.model}' esté descargado (`ollama pull {self.model}`). "
                                 "Se pausan las decisiones nuevas.")
+
+    def vote(self, agent: str, payload: dict, timeout: float | None = None):
+        """Consejo (WP-13): un agente de rol único responde confirmar | vetar | abstener con confianza y razón."""
+        from .council.schema import VOTE_JSON_SCHEMA, parse_vote
+        messages = [{"role": "system", "content": self.prompts[agent].text},
+                    {"role": "user", "content": json.dumps(payload, ensure_ascii=False, default=float)}]
+        return parse_vote(self._chat(messages, fmt=VOTE_JSON_SCHEMA, timeout=timeout), agent)
 
     def prompt_refs(self, names: list[str]) -> list[dict]:
         """Nombre, versión y sha256 de los prompts usados (se guardan en la decisión)."""

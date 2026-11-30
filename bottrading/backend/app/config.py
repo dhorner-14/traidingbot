@@ -290,3 +290,25 @@ def load_settings() -> Settings:
         cors_origins=cors,
         auth_fail_limit=int(os.environ.get("AUTH_FAIL_LIMIT", "10")),
     )
+
+
+def load_council(path: Path | None = None):
+    """config/council.yaml → CouncilConfig validado (WP-13/15)."""
+    from .council import AGENTS, CouncilConfig
+    path = Path(path) if path else ROOT / "config" / "council.yaml"
+    raw = yaml.safe_load(path.read_text(encoding="utf-8")) if path.exists() else {}
+    try:
+        cfg = CouncilConfig(**(raw or {}))
+    except TypeError as exc:
+        raise ConfigError(f"council.yaml inválido: {exc}") from exc
+    if not cfg.agents or any(a not in AGENTS for a in cfg.agents):
+        raise ConfigError(f"council.yaml: agents debe ser un subconjunto de {list(AGENTS)}.")
+    if set(cfg.weights) != set(cfg.agents) or any(w < 0 for w in cfg.weights.values()) or sum(cfg.weights.values()) <= 0:
+        raise ConfigError("council.yaml: weights debe tener un peso ≥ 0 por agente y sumar más que 0.")
+    if cfg.failure_mode not in ("fallback", "pause") or cfg.fallback_policy not in ("conservative", "rules"):
+        raise ConfigError("council.yaml: failure_mode ∈ {fallback, pause} y fallback_policy ∈ {conservative, rules}.")
+    if not 0 < cfg.timeout_s <= cfg.deadline_s:
+        raise ConfigError("council.yaml: se requiere 0 < timeout_s ≤ deadline_s.")
+    if cfg.deadline_s > 110:
+        raise ConfigError("council.yaml: deadline_s debe dejar la decisión completa por debajo de 2 minutos.")
+    return cfg

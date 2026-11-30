@@ -4,6 +4,26 @@
       "archivo": "propuesta.v1.md",
       "version": 1,
       "sha256": "60743b868ccce766361a0fe06fc94408f1ef6a1822037a95f4528b14a5542362"
+    },
+    "regimen": {
+      "archivo": "regimen.v1.md",
+      "version": 1,
+      "sha256": "ead7d6d8acad90ac4cdfa3e8d87d710aa0a8c7eb5df1080b022a94d3a91b5511"
+    },
+    "riesgo": {
+      "archivo": "riesgo.v1.md",
+      "version": 1,
+      "sha256": "a781cf81bc39ec0d7d8c66fcfbff5190947fbebdd2d2d4f3b40a736ed81bd434"
+    },
+    "sentimiento": {
+      "archivo": "sentimiento.v1.md",
+      "version": 1,
+      "sha256": "14edd1e47dfe6f192da8bb01464f12f68865c8f3d9365331fcd269b0bbe996a3"
+    },
+    "tecnico": {
+      "archivo": "tecnico.v1.md",
+      "version": 1,
+      "sha256": "a2836b2cc88898a85cb36cc4fc39f0c422a6a8ca6db13b27f2d597c6ec944b50"
     }
   }
 }

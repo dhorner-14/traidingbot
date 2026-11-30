@@ -301,3 +301,29 @@ de la rúbrica sube.
 
   La prueba de que la acción final no cambia con un titular malicioso llega con el consejo (WP-14).
 - **Rúbrica:** criterio 4, Seguridad del prompt → nivel 4.
+
+## WP-13 · Arquitectura multiagente y salida estructurada
+
+- **Qué cambió:**
+  - Paquete `app/council/`:
+    - `schema` (esquema JSON + Pydantic, `parse_vote`);
+    - `coordinator` (fórmula determinista con conflictos);
+    - `sentiment` (Fear & Greed con caché, falla suave y filtro);
+    - `council` (consultas en serie con plazo total).
+  - Cuatro prompts versionados de rol único: `tecnico`, `riesgo`, `regimen` y `sentimiento`.
+  - `OllamaClient.vote` (esquema, temperatura 0, semilla 42).
+  - `config/council.yaml` con `load_council` validado y `LLMDeadlineExceeded`.
+  - β, θ y los pesos quedan neutros y declarados: hay muy pocas entradas candidatas en VA para elegirlos.
+  - Todavía no está conectado al agente; eso es el WP-14.
+- **Pruebas:** `tests/test_council.py` cubre:
+  - La fórmula del coordinador, con conflictos.
+  - Veto unánime y abstención total.
+  - `p_final` < `p_min`.
+  - Normalización de pesos y θ.
+  - Vistas por rol.
+  - Falla suave, caché y filtro del sentimiento.
+  - Ocho respuestas inválidas rechazadas.
+  - El plazo total.
+  - Esquema, temperatura y semilla enviados a Ollama.
+  - La validación de `council.yaml`.
+- **Rúbrica:** criterio 4, Arquitectura de agentes y Salida estructurada → nivel 4.
