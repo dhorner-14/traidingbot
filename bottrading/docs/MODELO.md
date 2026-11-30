@@ -351,7 +351,7 @@ Generado por `scripts/train_models.py` el 2026-11-30 (commit `6cc7814 + cambios 
 ## Calibración, `p_min` y estrategia congelada (WP-10)
 
 <!-- CALIBRACION:INICIO -->
-Generado por `scripts/calibrate.py` el 2026-11-30 (commit `5e7b00d`), modelo `logistica`. Calibrador ajustado con TR desde 2024-02-11 hasta 2024-12-05 (1196 filas); el modelo usa TR hasta 2024-01-21. Gráfica: `docs/evidencia/calibracion_va.png`.
+Generado por `scripts/calibrate.py` el 2026-11-30 (commit `a602e4a`), modelo `logistica`. Calibrador ajustado con TR desde 2024-02-11 hasta 2024-12-05 (1196 filas); el modelo usa TR hasta 2024-01-21. Gráfica: `docs/evidencia/calibracion_va.png`.
 
 ![Confiabilidad en VA](evidencia/calibracion_va.png)
 
@@ -380,30 +380,30 @@ Probabilidad de equilibrio de la operación de partida: p* ≈ 0.346 (SL/TP por 
 
 | p_min | Rend. neto | Sharpe | Operaciones | Acierto | Elegible (≥ 5 op.) |
 |---|---|---|---|---|---|
-| 0.20 | -0.51 % | -1.07 | 4 | 25.00 % | no |
-| 0.25 | -0.67 % | -1.50 | 4 | 0.00 % | no |
-| 0.30 | -0.19 % | -0.42 | 7 | 28.57 % | sí |
-| 0.35 | -0.13 % | -0.35 | 6 | 16.67 % | sí |
-| 0.40 | -0.21 % | -0.85 | 2 | 50.00 % | no |
+| 0.20 | -0.75 % | -1.07 | 3 | 0.00 % | no |
+| 0.25 | -0.99 % | -1.59 | 4 | 0.00 % | no |
+| 0.30 | 0.71 % | 0.56 | 11 | 54.55 % | sí |
+| 0.35 | 0.05 % | 0.05 | 7 | 42.86 % | sí |
+| 0.40 | -0.50 % | -1.34 | 2 | 0.00 % | no |
 
-**`p_min` congelado = 0.35** (mayor Sharpe neto en VA entre los candidatos con ≥ 5 operaciones). Queda en el contrato (`models/clasificador/features.json`), no en el código.
+**`p_min` congelado = 0.30** (mayor Sharpe neto en VA entre los candidatos con ≥ 5 operaciones). Queda en el contrato (`models/clasificador/features.json`), no en el código.
 
-### Estrategia (regla 8, con `p_min` = 0.35): Sharpe neto
+### Estrategia (regla 8, con `p_min` = 0.30): Sharpe neto
 
 | SL/TP (ATR) | Filtros WP-7 | Entrada | VA | F1 | F2 | F3 | F4 | Gana en VA | Pliegues ganados | Reemplaza |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1.5/3 (partida) | sí | market | -0.35 (6) | — (0) | — (0) | — (0) | -0.68 (15) | no | 0 | no |
-| 1.5/3 | sí | limit | 1.06 (5) | — (0) | — (0) | — (0) | -1.40 (3) | sí | 0 | no |
-| 1.5/3 | no | market | -0.35 (6) | — (0) | — (0) | — (0) | -1.22 (8) | no | 0 | no |
-| 1.5/3 | no | limit | 1.06 (5) | — (0) | — (0) | — (0) | -1.40 (3) | sí | 0 | no |
-| 2/4 | sí | market | -0.35 (6) | — (0) | — (0) | — (0) | -0.65 (15) | sí | 1 | no |
-| 2/4 | sí | limit | 1.06 (5) | — (0) | — (0) | — (0) | -1.40 (3) | sí | 0 | no |
-| 2/4 | no | market | -0.35 (6) | — (0) | — (0) | — (0) | -1.22 (8) | sí | 0 | no |
-| 2/4 | no | limit | 1.06 (5) | — (0) | — (0) | — (0) | -1.40 (3) | sí | 0 | no |
-| 1/2 | sí | market | -0.20 (6) | — (0) | — (0) | — (0) | -0.61 (15) | sí | 1 | no |
-| 1/2 | sí | limit | 1.21 (5) | — (0) | — (0) | — (0) | -1.39 (3) | sí | 0 | no |
-| 1/2 | no | market | -0.20 (6) | — (0) | — (0) | — (0) | -1.38 (8) | sí | 0 | no |
-| 1/2 | no | limit | 1.21 (5) | — (0) | — (0) | — (0) | -1.39 (3) | sí | 0 | no |
+| 1.5/3 (partida) | sí | market | 0.56 (11) | 1.30 (2) | — (0) | — (0) | -2.34 (8) | no | 0 | no |
+| 1.5/3 | sí | limit | 1.20 (11) | 0.25 (1) | — (0) | — (0) | -1.83 (8) | sí | 1 | no |
+| 1.5/3 | no | market | 0.56 (11) | 1.30 (2) | — (0) | — (0) | -1.62 (6) | no | 1 | no |
+| 1.5/3 | no | limit | 1.20 (11) | 0.25 (1) | — (0) | — (0) | -1.80 (6) | sí | 1 | no |
+| 2/4 | sí | market | 0.60 (13) | 0.94 (2) | — (0) | — (0) | -3.08 (9) | sí | 0 | no |
+| 2/4 | sí | limit | 1.25 (9) | 0.25 (1) | — (0) | — (0) | -1.91 (7) | sí | 1 | no |
+| 2/4 | no | market | 0.60 (13) | 0.94 (2) | — (0) | — (0) | -1.94 (6) | sí | 1 | no |
+| 2/4 | no | limit | 1.25 (9) | 0.25 (1) | — (0) | — (0) | -2.27 (7) | sí | 1 | no |
+| 1/2 | sí | market | 1.20 (21) | -0.11 (3) | — (0) | — (0) | -2.20 (5) | sí | 1 | no |
+| 1/2 | sí | limit | -0.45 (6) | 0.25 (1) | — (0) | — (0) | -2.42 (4) | no | 0 | no |
+| 1/2 | no | market | 1.20 (21) | -0.11 (3) | — (0) | — (0) | -0.39 (5) | sí | 1 | no |
+| 1/2 | no | limit | -0.45 (6) | 0.25 (1) | — (0) | — (0) | -1.40 (4) | no | 1 | no |
 
 Entre paréntesis, las operaciones cerradas. **Ninguna alternativa cumple la regla: se congelan los valores de partida** (1.5/3 ATR, filtros, mercado).
 <!-- CALIBRACION:FIN -->
@@ -414,17 +414,16 @@ Entre paréntesis, las operaciones cerradas. **Ninguna alternativa cumple la reg
   hasta ≈ 0.25. El decil más alto está sobreestimado: predice ≈ 0.30 y en la realidad ocurre ≈ 0.19. La isotónica
   no mejora a Platt (se reporta solo como comparación).
 - **El umbral queda por encima de casi todas las predicciones:** la probabilidad de equilibrio de la operación
-  (≈ 0.35) es mayor que la frecuencia real de TP de cualquier decil de VA. El modelo no identifica días en los que
-  la operación tenga esperanza positiva. Con `p_min` = 0.35 se opera muy poco (6 operaciones en VA) y en los
-  pliegues F1–F3 no se opera nada.
-- **`p_min` = 0.35** se eligió con la regla de la enmienda 2. Su resultado en VA sigue siendo negativo.
-- **Estrategia:** ninguna alternativa gana en VA y en 3 de 4 pliegues, así que se congelan los valores de partida.
-- **Hallazgo (sin aplicar):** con el modelo v2 congelado, las 6 operaciones de VA terminan por **señal contraria**
-  a los 1–2 días: la probabilidad del día siguiente baja de `p_min` y la regla «si el modelo deja de dar señal, se
-  vende» cierra la posición. Por eso cambiar SL/TP casi no mueve el resultado. Esa salida no está alineada con la
-  etiqueta, que supone mantener la operación hasta SL, TP o 10 días. Corregirla ahora sería cambiar la estrategia
-  después de ver VA, fuera de la grilla pre-registrada. Queda como decisión del usuario: una enmienda 3 que lo
-  justifique antes de cualquier corrida nueva, o dejarlo así y reportarlo.
+  (≈ 0.35) es mayor que la frecuencia real de TP de cualquier decil de VA. El modelo no identifica días con
+  esperanza positiva clara; se opera poco.
+- **Primera corrida (con salida por señal contraria, commit `d81f4d8`):** `p_min` = 0.35, −0.13 % en VA con 6
+  operaciones, todas cerradas por señal contraria a los 1–2 días (hallazgo que motivó la enmienda 3).
+- **Corrida vigente (enmienda 3, sin salida por señal contraria):** `p_min` = 0.30 con la misma regla. En VA el
+  resultado es ligeramente positivo, con 11 operaciones (tabla de arriba). En los pliegues es pobre: en F2 y F3 no
+  se opera y en F4 el Sharpe es negativo. Con tan pocas operaciones, el signo positivo en VA no es evidencia de
+  ventaja. La significancia frente a las líneas base, y TE, quedan para el WP-11B.
+- **Estrategia:** ninguna alternativa gana en VA y en 3 de 4 pliegues, así que se congelan los valores de partida
+  (en las dos corridas).
 - **Verificación de integración:** el modelo cargado desde `models/clasificador/` (que calcula sus variables con las
-  velas y comprueba sus hashes) reproduce exactamente el backtest con las probabilidades precalculadas: −0.13 %,
-  Sharpe −0.35, 6 operaciones.
+  velas y comprueba sus hashes) reproduce exactamente el backtest con las probabilidades precalculadas (comprobado
+  en la primera corrida: −0.13 %, Sharpe −0.35, 6 operaciones en ambos caminos).

@@ -1,7 +1,7 @@
 {
   "meta": {
     "generado": "2026-11-30",
-    "commit": "5e7b00d",
+    "commit": "a602e4a",
     "modelo": "logistica",
     "perfil": "academico"
   },
@@ -256,51 +256,51 @@
     "candidatos": [
       {
         "p_min": 0.2,
-        "rend_neto_pct": -0.507,
+        "rend_neto_pct": -0.747,
         "sharpe": -1.074,
-        "operaciones": 4,
-        "acierto_pct": 25.0,
-        "max_dd_pct": 0.507,
+        "operaciones": 3,
+        "acierto_pct": 0.0,
+        "max_dd_pct": 0.809,
         "elegible": false
       },
       {
         "p_min": 0.25,
-        "rend_neto_pct": -0.665,
-        "sharpe": -1.503,
+        "rend_neto_pct": -0.994,
+        "sharpe": -1.591,
         "operaciones": 4,
         "acierto_pct": 0.0,
-        "max_dd_pct": 0.665,
+        "max_dd_pct": 0.995,
         "elegible": false
       },
       {
         "p_min": 0.3,
-        "rend_neto_pct": -0.189,
-        "sharpe": -0.417,
-        "operaciones": 7,
-        "acierto_pct": 28.57,
-        "max_dd_pct": 0.41,
+        "rend_neto_pct": 0.708,
+        "sharpe": 0.565,
+        "operaciones": 11,
+        "acierto_pct": 54.55,
+        "max_dd_pct": 0.983,
         "elegible": true
       },
       {
         "p_min": 0.35,
-        "rend_neto_pct": -0.131,
-        "sharpe": -0.354,
-        "operaciones": 6,
-        "acierto_pct": 16.67,
-        "max_dd_pct": 0.309,
+        "rend_neto_pct": 0.048,
+        "sharpe": 0.052,
+        "operaciones": 7,
+        "acierto_pct": 42.86,
+        "max_dd_pct": 1.074,
         "elegible": true
       },
       {
         "p_min": 0.4,
-        "rend_neto_pct": -0.206,
-        "sharpe": -0.854,
+        "rend_neto_pct": -0.498,
+        "sharpe": -1.344,
         "operaciones": 2,
-        "acierto_pct": 50.0,
-        "max_dd_pct": 0.253,
+        "acierto_pct": 0.0,
+        "max_dd_pct": 0.498,
         "elegible": false
       }
     ],
-    "elegido": 0.35,
+    "elegido": 0.3,
     "motivo": "mayor Sharpe neto en VA entre los candidatos con ≥ 5 operaciones"
   },
   "estrategia": {
@@ -312,18 +312,18 @@
         "entrada": "market",
         "partida": true,
         "VA": {
-          "rend_neto_pct": -0.131,
-          "sharpe": -0.354,
-          "operaciones": 6,
-          "acierto_pct": 16.67,
-          "max_dd_pct": 0.309
+          "rend_neto_pct": 0.708,
+          "sharpe": 0.565,
+          "operaciones": 11,
+          "acierto_pct": 54.55,
+          "max_dd_pct": 0.983
         },
         "F1": {
-          "rend_neto_pct": 0.0,
-          "sharpe": null,
-          "operaciones": 0,
-          "acierto_pct": null,
-          "max_dd_pct": 0.0
+          "rend_neto_pct": 0.576,
+          "sharpe": 1.3,
+          "operaciones": 2,
+          "acierto_pct": 100.0,
+          "max_dd_pct": 0.243
         },
         "F2": {
           "rend_neto_pct": 0.0,
@@ -340,11 +340,11 @@
           "max_dd_pct": 0.0
         },
         "F4": {
-          "rend_neto_pct": -0.221,
-          "sharpe": -0.676,
-          "operaciones": 15,
-          "acierto_pct": 46.67,
-          "max_dd_pct": 0.354
+          "rend_neto_pct": -1.307,
+          "sharpe": -2.339,
+          "operaciones": 8,
+          "acierto_pct": 25.0,
+          "max_dd_pct": 1.307
         },
         "gana_va": false,
         "pliegues_ganados": 0,
@@ -357,18 +357,18 @@
         "entrada": "limit",
         "partida": false,
         "VA": {
-          "rend_neto_pct": 0.204,
-          "sharpe": 1.06,
-          "operaciones": 5,
-          "acierto_pct": 80.0,
-          "max_dd_pct": 0.086
+          "rend_neto_pct": 1.627,
+          "sharpe": 1.197,
+          "operaciones": 11,
+          "acierto_pct": 63.64,
+          "max_dd_pct": 0.803
         },
         "F1": {
-          "rend_neto_pct": 0.0,
-          "sharpe": null,
-          "operaciones": 0,
-          "acierto_pct": null,
-          "max_dd_pct": 0.0
+          "rend_neto_pct": 0.06,
+          "sharpe": 0.247,
+          "operaciones": 1,
+          "acierto_pct": 100.0,
+          "max_dd_pct": 0.162
         },
         "F2": {
           "rend_neto_pct": 0.0,
@@ -385,14 +385,14 @@
           "max_dd_pct": 0.0
         },
         "F4": {
-          "rend_neto_pct": -0.117,
-          "sharpe": -1.395,
-          "operaciones": 3,
-          "acierto_pct": 0.0,
-          "max_dd_pct": 0.117
+          "rend_neto_pct": -1.118,
+          "sharpe": -1.835,
+          "operaciones": 8,
+          "acierto_pct": 25.0,
+          "max_dd_pct": 1.245
         },
         "gana_va": true,
-        "pliegues_ganados": 0,
+        "pliegues_ganados": 1,
         "reemplaza": false
       },
       {
@@ -402,18 +402,18 @@
         "entrada": "market",
         "partida": false,
         "VA": {
-          "rend_neto_pct": -0.131,
-          "sharpe": -0.354,
-          "operaciones": 6,
-          "acierto_pct": 16.67,
-          "max_dd_pct": 0.309
+          "rend_neto_pct": 0.708,
+          "sharpe": 0.565,
+          "operaciones": 11,
+          "acierto_pct": 54.55,
+          "max_dd_pct": 0.983
         },
         "F1": {
-          "rend_neto_pct": 0.0,
-          "sharpe": null,
-          "operaciones": 0,
-          "acierto_pct": null,
-          "max_dd_pct": 0.0
+          "rend_neto_pct": 0.576,
+          "sharpe": 1.3,
+          "operaciones": 2,
+          "acierto_pct": 100.0,
+          "max_dd_pct": 0.243
         },
         "F2": {
           "rend_neto_pct": 0.0,
@@ -430,260 +430,350 @@
           "max_dd_pct": 0.0
         },
         "F4": {
-          "rend_neto_pct": -0.166,
-          "sharpe": -1.223,
-          "operaciones": 8,
-          "acierto_pct": 37.5,
-          "max_dd_pct": 0.28
+          "rend_neto_pct": -0.813,
+          "sharpe": -1.625,
+          "operaciones": 6,
+          "acierto_pct": 33.33,
+          "max_dd_pct": 1.101
+        },
+        "gana_va": false,
+        "pliegues_ganados": 1,
+        "reemplaza": false
+      },
+      {
+        "sl": 1.5,
+        "tp": 3.0,
+        "filtros": false,
+        "entrada": "limit",
+        "partida": false,
+        "VA": {
+          "rend_neto_pct": 1.627,
+          "sharpe": 1.197,
+          "operaciones": 11,
+          "acierto_pct": 63.64,
+          "max_dd_pct": 0.803
+        },
+        "F1": {
+          "rend_neto_pct": 0.06,
+          "sharpe": 0.247,
+          "operaciones": 1,
+          "acierto_pct": 100.0,
+          "max_dd_pct": 0.162
+        },
+        "F2": {
+          "rend_neto_pct": 0.0,
+          "sharpe": null,
+          "operaciones": 0,
+          "acierto_pct": null,
+          "max_dd_pct": 0.0
+        },
+        "F3": {
+          "rend_neto_pct": 0.0,
+          "sharpe": null,
+          "operaciones": 0,
+          "acierto_pct": null,
+          "max_dd_pct": 0.0
+        },
+        "F4": {
+          "rend_neto_pct": -0.973,
+          "sharpe": -1.797,
+          "operaciones": 6,
+          "acierto_pct": 16.67,
+          "max_dd_pct": 1.132
+        },
+        "gana_va": true,
+        "pliegues_ganados": 1,
+        "reemplaza": false
+      },
+      {
+        "sl": 2.0,
+        "tp": 4.0,
+        "filtros": true,
+        "entrada": "market",
+        "partida": false,
+        "VA": {
+          "rend_neto_pct": 0.686,
+          "sharpe": 0.596,
+          "operaciones": 13,
+          "acierto_pct": 46.15,
+          "max_dd_pct": 0.908
+        },
+        "F1": {
+          "rend_neto_pct": 0.415,
+          "sharpe": 0.94,
+          "operaciones": 2,
+          "acierto_pct": 100.0,
+          "max_dd_pct": 0.307
+        },
+        "F2": {
+          "rend_neto_pct": 0.0,
+          "sharpe": null,
+          "operaciones": 0,
+          "acierto_pct": null,
+          "max_dd_pct": 0.0
+        },
+        "F3": {
+          "rend_neto_pct": 0.0,
+          "sharpe": null,
+          "operaciones": 0,
+          "acierto_pct": null,
+          "max_dd_pct": 0.0
+        },
+        "F4": {
+          "rend_neto_pct": -1.54,
+          "sharpe": -3.082,
+          "operaciones": 9,
+          "acierto_pct": 22.22,
+          "max_dd_pct": 1.54
+        },
+        "gana_va": true,
+        "pliegues_ganados": 0,
+        "reemplaza": false
+      },
+      {
+        "sl": 2.0,
+        "tp": 4.0,
+        "filtros": true,
+        "entrada": "limit",
+        "partida": false,
+        "VA": {
+          "rend_neto_pct": 1.278,
+          "sharpe": 1.251,
+          "operaciones": 9,
+          "acierto_pct": 55.56,
+          "max_dd_pct": 0.588
+        },
+        "F1": {
+          "rend_neto_pct": 0.046,
+          "sharpe": 0.246,
+          "operaciones": 1,
+          "acierto_pct": 100.0,
+          "max_dd_pct": 0.123
+        },
+        "F2": {
+          "rend_neto_pct": 0.0,
+          "sharpe": null,
+          "operaciones": 0,
+          "acierto_pct": null,
+          "max_dd_pct": 0.0
+        },
+        "F3": {
+          "rend_neto_pct": 0.0,
+          "sharpe": null,
+          "operaciones": 0,
+          "acierto_pct": null,
+          "max_dd_pct": 0.0
+        },
+        "F4": {
+          "rend_neto_pct": -0.908,
+          "sharpe": -1.905,
+          "operaciones": 7,
+          "acierto_pct": 28.57,
+          "max_dd_pct": 1.004
+        },
+        "gana_va": true,
+        "pliegues_ganados": 1,
+        "reemplaza": false
+      },
+      {
+        "sl": 2.0,
+        "tp": 4.0,
+        "filtros": false,
+        "entrada": "market",
+        "partida": false,
+        "VA": {
+          "rend_neto_pct": 0.686,
+          "sharpe": 0.596,
+          "operaciones": 13,
+          "acierto_pct": 46.15,
+          "max_dd_pct": 0.908
+        },
+        "F1": {
+          "rend_neto_pct": 0.415,
+          "sharpe": 0.94,
+          "operaciones": 2,
+          "acierto_pct": 100.0,
+          "max_dd_pct": 0.307
+        },
+        "F2": {
+          "rend_neto_pct": 0.0,
+          "sharpe": null,
+          "operaciones": 0,
+          "acierto_pct": null,
+          "max_dd_pct": 0.0
+        },
+        "F3": {
+          "rend_neto_pct": 0.0,
+          "sharpe": null,
+          "operaciones": 0,
+          "acierto_pct": null,
+          "max_dd_pct": 0.0
+        },
+        "F4": {
+          "rend_neto_pct": -0.797,
+          "sharpe": -1.942,
+          "operaciones": 6,
+          "acierto_pct": 33.33,
+          "max_dd_pct": 1.015
+        },
+        "gana_va": true,
+        "pliegues_ganados": 1,
+        "reemplaza": false
+      },
+      {
+        "sl": 2.0,
+        "tp": 4.0,
+        "filtros": false,
+        "entrada": "limit",
+        "partida": false,
+        "VA": {
+          "rend_neto_pct": 1.278,
+          "sharpe": 1.251,
+          "operaciones": 9,
+          "acierto_pct": 55.56,
+          "max_dd_pct": 0.588
+        },
+        "F1": {
+          "rend_neto_pct": 0.046,
+          "sharpe": 0.246,
+          "operaciones": 1,
+          "acierto_pct": 100.0,
+          "max_dd_pct": 0.123
+        },
+        "F2": {
+          "rend_neto_pct": 0.0,
+          "sharpe": null,
+          "operaciones": 0,
+          "acierto_pct": null,
+          "max_dd_pct": 0.0
+        },
+        "F3": {
+          "rend_neto_pct": 0.0,
+          "sharpe": null,
+          "operaciones": 0,
+          "acierto_pct": null,
+          "max_dd_pct": 0.0
+        },
+        "F4": {
+          "rend_neto_pct": -1.224,
+          "sharpe": -2.265,
+          "operaciones": 7,
+          "acierto_pct": 14.29,
+          "max_dd_pct": 1.344
+        },
+        "gana_va": true,
+        "pliegues_ganados": 1,
+        "reemplaza": false
+      },
+      {
+        "sl": 1.0,
+        "tp": 2.0,
+        "filtros": true,
+        "entrada": "market",
+        "partida": false,
+        "VA": {
+          "rend_neto_pct": 2.191,
+          "sharpe": 1.201,
+          "operaciones": 21,
+          "acierto_pct": 52.38,
+          "max_dd_pct": 0.977
+        },
+        "F1": {
+          "rend_neto_pct": -0.053,
+          "sharpe": -0.111,
+          "operaciones": 3,
+          "acierto_pct": 33.33,
+          "max_dd_pct": 0.479
+        },
+        "F2": {
+          "rend_neto_pct": 0.0,
+          "sharpe": null,
+          "operaciones": 0,
+          "acierto_pct": null,
+          "max_dd_pct": 0.0
+        },
+        "F3": {
+          "rend_neto_pct": 0.0,
+          "sharpe": null,
+          "operaciones": 0,
+          "acierto_pct": null,
+          "max_dd_pct": 0.0
+        },
+        "F4": {
+          "rend_neto_pct": -0.894,
+          "sharpe": -2.196,
+          "operaciones": 5,
+          "acierto_pct": 20.0,
+          "max_dd_pct": 0.912
+        },
+        "gana_va": true,
+        "pliegues_ganados": 1,
+        "reemplaza": false
+      },
+      {
+        "sl": 1.0,
+        "tp": 2.0,
+        "filtros": true,
+        "entrada": "limit",
+        "partida": false,
+        "VA": {
+          "rend_neto_pct": -0.324,
+          "sharpe": -0.453,
+          "operaciones": 6,
+          "acierto_pct": 33.33,
+          "max_dd_pct": 1.126
+        },
+        "F1": {
+          "rend_neto_pct": 0.088,
+          "sharpe": 0.247,
+          "operaciones": 1,
+          "acierto_pct": 100.0,
+          "max_dd_pct": 0.236
+        },
+        "F2": {
+          "rend_neto_pct": 0.0,
+          "sharpe": null,
+          "operaciones": 0,
+          "acierto_pct": null,
+          "max_dd_pct": 0.0
+        },
+        "F3": {
+          "rend_neto_pct": 0.0,
+          "sharpe": null,
+          "operaciones": 0,
+          "acierto_pct": null,
+          "max_dd_pct": 0.0
+        },
+        "F4": {
+          "rend_neto_pct": -0.72,
+          "sharpe": -2.416,
+          "operaciones": 4,
+          "acierto_pct": 25.0,
+          "max_dd_pct": 0.736
         },
         "gana_va": false,
         "pliegues_ganados": 0,
         "reemplaza": false
       },
       {
-        "sl": 1.5,
-        "tp": 3.0,
-        "filtros": false,
-        "entrada": "limit",
-        "partida": false,
-        "VA": {
-          "rend_neto_pct": 0.204,
-          "sharpe": 1.06,
-          "operaciones": 5,
-          "acierto_pct": 80.0,
-          "max_dd_pct": 0.086
-        },
-        "F1": {
-          "rend_neto_pct": 0.0,
-          "sharpe": null,
-          "operaciones": 0,
-          "acierto_pct": null,
-          "max_dd_pct": 0.0
-        },
-        "F2": {
-          "rend_neto_pct": 0.0,
-          "sharpe": null,
-          "operaciones": 0,
-          "acierto_pct": null,
-          "max_dd_pct": 0.0
-        },
-        "F3": {
-          "rend_neto_pct": 0.0,
-          "sharpe": null,
-          "operaciones": 0,
-          "acierto_pct": null,
-          "max_dd_pct": 0.0
-        },
-        "F4": {
-          "rend_neto_pct": -0.117,
-          "sharpe": -1.395,
-          "operaciones": 3,
-          "acierto_pct": 0.0,
-          "max_dd_pct": 0.117
-        },
-        "gana_va": true,
-        "pliegues_ganados": 0,
-        "reemplaza": false
-      },
-      {
-        "sl": 2.0,
-        "tp": 4.0,
-        "filtros": true,
-        "entrada": "market",
-        "partida": false,
-        "VA": {
-          "rend_neto_pct": -0.099,
-          "sharpe": -0.353,
-          "operaciones": 6,
-          "acierto_pct": 16.67,
-          "max_dd_pct": 0.235
-        },
-        "F1": {
-          "rend_neto_pct": 0.0,
-          "sharpe": null,
-          "operaciones": 0,
-          "acierto_pct": null,
-          "max_dd_pct": 0.0
-        },
-        "F2": {
-          "rend_neto_pct": 0.0,
-          "sharpe": null,
-          "operaciones": 0,
-          "acierto_pct": null,
-          "max_dd_pct": 0.0
-        },
-        "F3": {
-          "rend_neto_pct": 0.0,
-          "sharpe": null,
-          "operaciones": 0,
-          "acierto_pct": null,
-          "max_dd_pct": 0.0
-        },
-        "F4": {
-          "rend_neto_pct": -0.16,
-          "sharpe": -0.653,
-          "operaciones": 15,
-          "acierto_pct": 46.67,
-          "max_dd_pct": 0.262
-        },
-        "gana_va": true,
-        "pliegues_ganados": 1,
-        "reemplaza": false
-      },
-      {
-        "sl": 2.0,
-        "tp": 4.0,
-        "filtros": true,
-        "entrada": "limit",
-        "partida": false,
-        "VA": {
-          "rend_neto_pct": 0.155,
-          "sharpe": 1.059,
-          "operaciones": 5,
-          "acierto_pct": 80.0,
-          "max_dd_pct": 0.065
-        },
-        "F1": {
-          "rend_neto_pct": 0.0,
-          "sharpe": null,
-          "operaciones": 0,
-          "acierto_pct": null,
-          "max_dd_pct": 0.0
-        },
-        "F2": {
-          "rend_neto_pct": 0.0,
-          "sharpe": null,
-          "operaciones": 0,
-          "acierto_pct": null,
-          "max_dd_pct": 0.0
-        },
-        "F3": {
-          "rend_neto_pct": 0.0,
-          "sharpe": null,
-          "operaciones": 0,
-          "acierto_pct": null,
-          "max_dd_pct": 0.0
-        },
-        "F4": {
-          "rend_neto_pct": -0.088,
-          "sharpe": -1.395,
-          "operaciones": 3,
-          "acierto_pct": 0.0,
-          "max_dd_pct": 0.088
-        },
-        "gana_va": true,
-        "pliegues_ganados": 0,
-        "reemplaza": false
-      },
-      {
-        "sl": 2.0,
-        "tp": 4.0,
-        "filtros": false,
-        "entrada": "market",
-        "partida": false,
-        "VA": {
-          "rend_neto_pct": -0.099,
-          "sharpe": -0.353,
-          "operaciones": 6,
-          "acierto_pct": 16.67,
-          "max_dd_pct": 0.235
-        },
-        "F1": {
-          "rend_neto_pct": 0.0,
-          "sharpe": null,
-          "operaciones": 0,
-          "acierto_pct": null,
-          "max_dd_pct": 0.0
-        },
-        "F2": {
-          "rend_neto_pct": 0.0,
-          "sharpe": null,
-          "operaciones": 0,
-          "acierto_pct": null,
-          "max_dd_pct": 0.0
-        },
-        "F3": {
-          "rend_neto_pct": 0.0,
-          "sharpe": null,
-          "operaciones": 0,
-          "acierto_pct": null,
-          "max_dd_pct": 0.0
-        },
-        "F4": {
-          "rend_neto_pct": -0.125,
-          "sharpe": -1.221,
-          "operaciones": 8,
-          "acierto_pct": 37.5,
-          "max_dd_pct": 0.212
-        },
-        "gana_va": true,
-        "pliegues_ganados": 0,
-        "reemplaza": false
-      },
-      {
-        "sl": 2.0,
-        "tp": 4.0,
-        "filtros": false,
-        "entrada": "limit",
-        "partida": false,
-        "VA": {
-          "rend_neto_pct": 0.155,
-          "sharpe": 1.059,
-          "operaciones": 5,
-          "acierto_pct": 80.0,
-          "max_dd_pct": 0.065
-        },
-        "F1": {
-          "rend_neto_pct": 0.0,
-          "sharpe": null,
-          "operaciones": 0,
-          "acierto_pct": null,
-          "max_dd_pct": 0.0
-        },
-        "F2": {
-          "rend_neto_pct": 0.0,
-          "sharpe": null,
-          "operaciones": 0,
-          "acierto_pct": null,
-          "max_dd_pct": 0.0
-        },
-        "F3": {
-          "rend_neto_pct": 0.0,
-          "sharpe": null,
-          "operaciones": 0,
-          "acierto_pct": null,
-          "max_dd_pct": 0.0
-        },
-        "F4": {
-          "rend_neto_pct": -0.088,
-          "sharpe": -1.395,
-          "operaciones": 3,
-          "acierto_pct": 0.0,
-          "max_dd_pct": 0.088
-        },
-        "gana_va": true,
-        "pliegues_ganados": 0,
-        "reemplaza": false
-      },
-      {
         "sl": 1.0,
         "tp": 2.0,
-        "filtros": true,
+        "filtros": false,
         "entrada": "market",
         "partida": false,
         "VA": {
-          "rend_neto_pct": -0.136,
-          "sharpe": -0.204,
-          "operaciones": 6,
-          "acierto_pct": 16.67,
-          "max_dd_pct": 0.519
+          "rend_neto_pct": 2.191,
+          "sharpe": 1.201,
+          "operaciones": 21,
+          "acierto_pct": 52.38,
+          "max_dd_pct": 0.977
         },
         "F1": {
-          "rend_neto_pct": 0.0,
-          "sharpe": null,
-          "operaciones": 0,
-          "acierto_pct": null,
-          "max_dd_pct": 0.0
+          "rend_neto_pct": -0.053,
+          "sharpe": -0.111,
+          "operaciones": 3,
+          "acierto_pct": 33.33,
+          "max_dd_pct": 0.479
         },
         "F2": {
           "rend_neto_pct": 0.0,
@@ -700,11 +790,11 @@
           "max_dd_pct": 0.0
         },
         "F4": {
-          "rend_neto_pct": -0.271,
-          "sharpe": -0.615,
-          "operaciones": 15,
-          "acierto_pct": 46.67,
-          "max_dd_pct": 0.434
+          "rend_neto_pct": -0.195,
+          "sharpe": -0.385,
+          "operaciones": 5,
+          "acierto_pct": 40.0,
+          "max_dd_pct": 0.705
         },
         "gana_va": true,
         "pliegues_ganados": 1,
@@ -713,67 +803,22 @@
       {
         "sl": 1.0,
         "tp": 2.0,
-        "filtros": true,
+        "filtros": false,
         "entrada": "limit",
         "partida": false,
         "VA": {
-          "rend_neto_pct": 0.433,
-          "sharpe": 1.209,
-          "operaciones": 5,
-          "acierto_pct": 80.0,
-          "max_dd_pct": 0.127
-        },
-        "F1": {
-          "rend_neto_pct": 0.0,
-          "sharpe": null,
-          "operaciones": 0,
-          "acierto_pct": null,
-          "max_dd_pct": 0.0
-        },
-        "F2": {
-          "rend_neto_pct": 0.0,
-          "sharpe": null,
-          "operaciones": 0,
-          "acierto_pct": null,
-          "max_dd_pct": 0.0
-        },
-        "F3": {
-          "rend_neto_pct": 0.0,
-          "sharpe": null,
-          "operaciones": 0,
-          "acierto_pct": null,
-          "max_dd_pct": 0.0
-        },
-        "F4": {
-          "rend_neto_pct": -0.172,
-          "sharpe": -1.394,
-          "operaciones": 3,
-          "acierto_pct": 0.0,
-          "max_dd_pct": 0.172
-        },
-        "gana_va": true,
-        "pliegues_ganados": 0,
-        "reemplaza": false
-      },
-      {
-        "sl": 1.0,
-        "tp": 2.0,
-        "filtros": false,
-        "entrada": "market",
-        "partida": false,
-        "VA": {
-          "rend_neto_pct": -0.136,
-          "sharpe": -0.204,
+          "rend_neto_pct": -0.324,
+          "sharpe": -0.453,
           "operaciones": 6,
-          "acierto_pct": 16.67,
-          "max_dd_pct": 0.519
+          "acierto_pct": 33.33,
+          "max_dd_pct": 1.126
         },
         "F1": {
-          "rend_neto_pct": 0.0,
-          "sharpe": null,
-          "operaciones": 0,
-          "acierto_pct": null,
-          "max_dd_pct": 0.0
+          "rend_neto_pct": 0.088,
+          "sharpe": 0.247,
+          "operaciones": 1,
+          "acierto_pct": 100.0,
+          "max_dd_pct": 0.236
         },
         "F2": {
           "rend_neto_pct": 0.0,
@@ -790,59 +835,14 @@
           "max_dd_pct": 0.0
         },
         "F4": {
-          "rend_neto_pct": -0.304,
-          "sharpe": -1.379,
-          "operaciones": 8,
-          "acierto_pct": 37.5,
-          "max_dd_pct": 0.471
+          "rend_neto_pct": -0.722,
+          "sharpe": -1.401,
+          "operaciones": 4,
+          "acierto_pct": 25.0,
+          "max_dd_pct": 0.973
         },
-        "gana_va": true,
-        "pliegues_ganados": 0,
-        "reemplaza": false
-      },
-      {
-        "sl": 1.0,
-        "tp": 2.0,
-        "filtros": false,
-        "entrada": "limit",
-        "partida": false,
-        "VA": {
-          "rend_neto_pct": 0.433,
-          "sharpe": 1.209,
-          "operaciones": 5,
-          "acierto_pct": 80.0,
-          "max_dd_pct": 0.127
-        },
-        "F1": {
-          "rend_neto_pct": 0.0,
-          "sharpe": null,
-          "operaciones": 0,
-          "acierto_pct": null,
-          "max_dd_pct": 0.0
-        },
-        "F2": {
-          "rend_neto_pct": 0.0,
-          "sharpe": null,
-          "operaciones": 0,
-          "acierto_pct": null,
-          "max_dd_pct": 0.0
-        },
-        "F3": {
-          "rend_neto_pct": 0.0,
-          "sharpe": null,
-          "operaciones": 0,
-          "acierto_pct": null,
-          "max_dd_pct": 0.0
-        },
-        "F4": {
-          "rend_neto_pct": -0.172,
-          "sharpe": -1.394,
-          "operaciones": 3,
-          "acierto_pct": 0.0,
-          "max_dd_pct": 0.172
-        },
-        "gana_va": true,
-        "pliegues_ganados": 0,
+        "gana_va": false,
+        "pliegues_ganados": 1,
         "reemplaza": false
       }
     ],
@@ -853,18 +853,18 @@
       "entrada": "market",
       "partida": true,
       "VA": {
-        "rend_neto_pct": -0.131,
-        "sharpe": -0.354,
-        "operaciones": 6,
-        "acierto_pct": 16.67,
-        "max_dd_pct": 0.309
+        "rend_neto_pct": 0.708,
+        "sharpe": 0.565,
+        "operaciones": 11,
+        "acierto_pct": 54.55,
+        "max_dd_pct": 0.983
       },
       "F1": {
-        "rend_neto_pct": 0.0,
-        "sharpe": null,
-        "operaciones": 0,
-        "acierto_pct": null,
-        "max_dd_pct": 0.0
+        "rend_neto_pct": 0.576,
+        "sharpe": 1.3,
+        "operaciones": 2,
+        "acierto_pct": 100.0,
+        "max_dd_pct": 0.243
       },
       "F2": {
         "rend_neto_pct": 0.0,
@@ -881,11 +881,11 @@
         "max_dd_pct": 0.0
       },
       "F4": {
-        "rend_neto_pct": -0.221,
-        "sharpe": -0.676,
-        "operaciones": 15,
-        "acierto_pct": 46.67,
-        "max_dd_pct": 0.354
+        "rend_neto_pct": -1.307,
+        "sharpe": -2.339,
+        "operaciones": 8,
+        "acierto_pct": 25.0,
+        "max_dd_pct": 1.307
       },
       "gana_va": false,
       "pliegues_ganados": 0,

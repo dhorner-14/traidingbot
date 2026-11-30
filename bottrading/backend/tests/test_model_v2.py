@@ -105,3 +105,18 @@ def test_frozen_classifier_loads_and_returns_probability():
     cs = _read_clean_csv(root / "data" / "processed" / "BTCUSDT_1d_limpio.csv", until_ms=iso_to_ms("2025-06-01"))
     p = m.predict_candles(cs[-120:])                       # las mismas 120 velas que pide el agente
     assert 0 <= p <= 1 and m.threshold == json.loads((d / "features.json").read_text(encoding="utf-8"))["p_min"]
+
+
+
+@pytest.mark.parametrize("flag", [True, False])
+def test_contrary_signal_exit_flag(make_agent, flag):
+    """Enmienda 3: con contrary_signal_exit = false, perder la señal no cierra la posición (solo SL/TP/tiempo/riesgo)."""
+    a = make_agent(model_value=0.05, contrary_exit=flag)
+    cs = a.mexc.data["BTCUSDT"]
+    a.process_candle("replay", "BTCUSDT", cs[:-1], cs[-1].open, cs[-2].close_time + 60_000, "model")
+    assert a.sleeve("replay", "BTCUSDT")["qty"] > 0
+    for m in a.models.values():
+        m.value = -0.05                                            # el modelo deja de dar señal
+    a.process_candle("replay", "BTCUSDT", cs, cs[-1].close, cs[-1].close_time + 60_000, "model")
+    reasons = [o["reason"] for o in a.db.orders("replay", "BTCUSDT") if o["side"] == "sell"]
+    assert ("senal_contraria" in reasons) is flag

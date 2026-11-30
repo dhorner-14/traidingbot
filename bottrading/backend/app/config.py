@@ -40,6 +40,7 @@ class StrategyConfig:
     fill_participation: float = 0.10
     entry_filters: dict = field(default_factory=dict)      # WP-7: ver strategy.EntryFilters
     modelo: str = "protocolo"                               # WP-10: protocolo (v1, por par) | clasificador (v2)
+    contrary_signal_exit: bool = True                       # enmienda 3: con el clasificador, salida solo SL/TP/tiempo/riesgo
 
     def filters(self):
         from .strategy import EntryFilters
