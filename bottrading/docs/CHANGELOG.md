@@ -378,3 +378,16 @@ de la rúbrica sube.
   Además: la prueba 03 se duplicó (`test_03_ollama_down_pauses` en modo `pause` y
   `test_03b_ollama_down_fallback_keeps_running`) y hay una prueba nueva, `test_llm_health_endpoint`.
 - **Rúbrica:** criterio 4, Robustez → nivel 4.
+
+## WP-16 · Trazabilidad por agente
+
+- **Qué cambió:**
+  - `decisions.agent_trace` (migración 8), construido en `Agent._trace`: pipeline, votos por agente con su peso,
+    latencia y prompt, y coordinación con conflictos y acuerdo.
+  - `GET /api/decisions/{id}`, más `Database.decision` y `paper_orders_for_decision`.
+  - Componente `DecisionTrace.tsx`, el panel «¿Cómo se decidió?».
+- **Pruebas:** `test_api.py` agrega dos:
+  - `test_decision_with_agent_conflict_is_fully_reconstructed`: el score recalculado desde la API coincide con el
+    guardado, hay conflicto y se ven las órdenes.
+  - `test_every_decision_trace_is_valid_json`: integridad del JSON, 404 y autenticación.
+- **Rúbrica:** criterio 4, Trazabilidad → nivel 4.

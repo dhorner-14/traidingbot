@@ -135,3 +135,22 @@ La configuración vive en `config/council.yaml`.
   se registra la advertencia `ollama_not_private`.
 - **Mensaje de `OllamaUnavailable`:** explica el comportamiento según `failure_mode`. Ya no afirma que siempre se
   pausa.
+
+## Trazabilidad por agente (WP-16)
+
+Cada decisión guarda `agent_trace` (JSON, migración 8), con tres partes:
+
+- **`pipeline`:** modelo (salida, umbral, señal, abstención) → estrategia (condiciones cumplidas e incumplidas,
+  régimen, acción candidata) → riesgo (veredicto, veto vinculante) → plan (SL, TP, RR neto, monto, método de
+  tamaño) → consejo (consultado o no, y origen) → ejecución (acción final y salida).
+- **`agentes`:** por agente, `voto`, `confianza`, `razon`, `peso` vigente, `latencia_ms` y el prompt usado (nombre,
+  versión, sha256) u origen `sin_fuente`.
+- **`coordinacion`:**
+  - `score`, contribuciones, pesos, `p_modelo`, `p_final`, β, θ y `p_min`, con la fórmula;
+  - quién confirma, quién veta y quién se abstiene;
+  - los **conflictos** y si hubo acuerdo (`unánime`, `con conflicto` o `con abstenciones`);
+  - el motivo.
+
+`GET /api/decisions/{id}` devuelve la fila con la traza, las condiciones, los prompts y las órdenes creadas en esa
+vela. La UI la muestra en el panel **«¿Cómo se decidió?»** (tabla de agentes + recorrido del pipeline). La bitácora
+encadenada del WP-20 la incluye.

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, ApiError } from "./api";
 import EquityChart from "./EquityChart";
 import PerformancePanel from "./PerformancePanel";
+import DecisionTrace from "./DecisionTrace";
 import RiskPanel from "./RiskPanel";
 import type { Decision, EquityPoint, EventRow, Metrics, Mode, RiskStatus, LlmHealth, Status } from "./types";
 
@@ -229,6 +230,7 @@ export default function App() {
           <section>
             <h3>Desempeño del portafolio ({mode === "live" ? "en vivo" : "repetición"})</h3>
             <PerformancePanel m={metrics} />
+            {d && <DecisionTrace id={d.id} apiKey={key} />}
           </section>
 
           <section>

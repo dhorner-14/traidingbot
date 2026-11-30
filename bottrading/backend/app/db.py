@@ -102,6 +102,9 @@ MIGRATIONS: list[tuple[int, list[str]]] = [
     (7, [                              # WP-15: origen de la decisión (reglas | consejo | fallback | abstencion)
         "ALTER TABLE decisions ADD COLUMN decision_source TEXT",
     ]),
+    (8, [                              # WP-16: traza completa por agente y recorrido del pipeline
+        "ALTER TABLE decisions ADD COLUMN agent_trace TEXT",
+    ]),
 ]
 
 
@@ -296,6 +299,13 @@ class Database:
         if symbol:
             q += " AND symbol=?"; p.append(symbol)
         return self._query(q + " ORDER BY id DESC LIMIT ?", p + [limit])
+
+    def decision(self, decision_id: int) -> dict | None:
+        rows = self._query("SELECT * FROM decisions WHERE id=?", [decision_id])
+        return rows[0] if rows else None
+
+    def paper_orders_for_decision(self, decision_id: int) -> list[dict]:
+        return self._query("SELECT * FROM paper_orders WHERE decision_id=? ORDER BY created_at", [decision_id])
 
     def orders(self, mode="live", symbol=None, limit=100):
         q, p = "SELECT * FROM orders WHERE mode=?", [mode]

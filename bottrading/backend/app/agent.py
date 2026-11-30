@@ -352,6 +352,7 @@ class Agent:
             risk_status, risk_reason = "rechazado", f"estrategia: {strategy_block}"
         plan = None
         plan_vetoed = False
+        council_out = None
         if verdict.action == "comprar":                                # (3) el riesgo ya aprobó (veto vinculante)
             size_fn = self._sizer(mode, last.open_time, eq_mark, broker.cash,
                                   self.risk.max_total_exposure * total_eq - expo, verdict.max_notional)
@@ -416,6 +417,8 @@ class Agent:
 
         new_sleeve = dict(cash=broker.cash, qty=broker.qty, entry_cost=broker.entry_cost,
                           last_equity=broker.equity(last.close), last_price=last.close, **pos)
+        trace = self._trace(forecast, delta, is_prob, signal, abstain, met, unmet, reg, verdict, plan, council_out,
+                            decision_source, llm_reason, final_action, risk_status, risk_reason, exit_reason, rule_action)
         decision = dict(candle_date=date, price=last.close, forecast=forecast, delta=delta, signal=signal, strategy=strategy,
                         llm_action=llm_action, llm_reason=llm_reason, final_action=final_action, risk_status=risk_status,
                         risk_reason=risk_reason, latency_ms=latency, exec_price=exec_price,
@@ -429,7 +432,8 @@ class Agent:
                         sizing_detail=json.dumps(plan.sizing, ensure_ascii=False) if plan and plan.sizing else None,
                         entry_conditions=json.dumps(cond, ensure_ascii=False), regime=reg["tendencia"] + "/" + reg["volatilidad"],
                         prompt_versions=json.dumps(prompt_refs, ensure_ascii=False) if prompt_refs else None,
-                        decision_source=decision_source)
+                        decision_source=decision_source,
+                        agent_trace=json.dumps(trace, ensure_ascii=False, default=float))
         eq_row = dict(cash=broker.cash, qty=broker.qty, price=last.close, equity=new_sleeve["last_equity"])
         fill_rows = [self._fill_row(*f) for f in fills]
 
@@ -445,6 +449,41 @@ class Agent:
         if llm_failure is not None:                     # la vela (y sus salidas) ya quedó guardada
             raise llm_failure
         return {"symbol": symbol, **decision}
+
+    @staticmethod
+    def _trace(forecast, delta, is_prob, signal, abstain, met, unmet, reg, verdict, plan, council_out, source,
+               llm_reason, final_action, risk_status, risk_reason, exit_reason, candidate) -> dict:
+        """«¿Cómo se decidió?» (WP-16): recorrido del pipeline, evidencia por agente y coordinación."""
+        pipeline = [
+            {"paso": "modelo", "salida": forecast, "tipo": "probabilidad" if is_prob else "rendimiento",
+             "umbral": delta, "senal": signal, "abstencion": abstain},
+            {"paso": "estrategia", "cumplidas": met, "incumplidas": unmet,
+             "regimen": f"{reg['tendencia']}/{reg['volatilidad']}", "accion_candidata": candidate},
+            {"paso": "riesgo", "accion": verdict.action, "estado": verdict.status, "motivo": verdict.reason,
+             "veto_vinculante": verdict.status == "bloqueado"},
+        ]
+        if plan is not None:
+            pipeline.append({"paso": "plan", "entrada": plan.entry_price, "sl": plan.sl_price, "tp": plan.tp_price,
+                             "rr_neto": plan.rr_net, "monto": plan.size_notional, "riesgo_usdt": plan.risk_amount,
+                             "tamano": (plan.sizing or {}).get("method")})
+        consulted = council_out is not None
+        pipeline.append({"paso": "consejo", "consultado": consulted or source == "fallback",
+                         "origen": source, "resultado": ("confirmar" if council_out["confirma"] else "vetar")
+                         if consulted else None, "nota": llm_reason})
+        pipeline.append({"paso": "ejecucion", "accion_final": final_action, "estado": risk_status,
+                         "motivo": risk_reason, "salida": exit_reason})
+        out = {"version": 1, "origen": source, "pipeline": pipeline, "agentes": [], "coordinacion": None}
+        if consulted:
+            c = council_out["coordinacion"]
+            out["agentes"] = council_out["votos"]
+            out["coordinacion"] = {k: c[k] for k in ("score", "contribuciones", "pesos", "p_modelo", "p_final", "beta",
+                                                     "theta", "p_min", "confirma", "confirman", "vetan", "abstienen",
+                                                     "conflictos", "motivo", "formula")}
+            out["coordinacion"]["acuerdo"] = (
+                "unánime" if not c["vetan"] and not c["abstienen"] else
+                "con conflicto" if c["conflictos"] else "con abstenciones")
+            out["latencia_consejo_ms"] = council_out["latencia_ms"]
+        return out
 
     def model_status(self) -> str:
         """`ok` | `degradado`. Lo escribe el monitor de deriva (WP-11B, scripts/retrain_check.py)."""

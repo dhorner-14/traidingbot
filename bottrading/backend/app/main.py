@@ -4,6 +4,8 @@ TODOS los endpoints /api/* (salvo /api/health) exigen la cabecera X-API-Key. No 
 """
 from __future__ import annotations
 
+import json
+
 import secrets
 import threading
 import time
@@ -212,6 +214,21 @@ def create_app(settings: Settings | None = None, agent: Agent | None = None, db:
     @app.get("/api/decisions", dependencies=auth)
     def decisions(mode: str = "live", symbol: str | None = None, limit: int = Query(100, ge=1, le=1000)):
         return db.decisions(check_mode(mode), symbol, limit)
+
+    @app.get("/api/decisions/{decision_id}", dependencies=auth)
+    def decision_detail(decision_id: int):
+        """Decisión completa (WP-16): fila, traza por agente, condiciones, prompts y órdenes creadas en esa vela."""
+        d = db.decision(decision_id)
+        if d is None:
+            raise HTTPException(404, f"No existe la decisión {decision_id}.")
+        for k in ("agent_trace", "entry_conditions", "prompt_versions", "sizing_detail"):
+            if d.get(k):
+                try:
+                    d[k] = json.loads(d[k])
+                except ValueError:
+                    raise HTTPException(500, f"La columna {k} de la decisión {decision_id} no es JSON válido.")
+        d["ordenes"] = db.paper_orders_for_decision(decision_id)
+        return d
 
     @app.get("/api/orders", dependencies=auth)
     def orders(mode: str = "live", symbol: str | None = None, limit: int = Query(100, ge=1, le=1000)):
