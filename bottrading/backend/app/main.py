@@ -30,7 +30,7 @@ from .model import load_models
 
 
 class ReplayBody(BaseModel):
-    steps: int = Field(20, ge=1, le=60)
+    steps: int = Field(20, ge=1, le=120)          # 120: repetición controlada de la demo (docs/DEMO.md)
     use_llm: bool | None = None
     reset: bool = True
     symbols: list[str] | None = None

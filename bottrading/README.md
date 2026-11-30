@@ -47,6 +47,10 @@ El bot siempre arranca en pausa.
 | Bitácora inmutable y reconstrucción de decisiones | [docs/BITACORA.md](docs/BITACORA.md) |
 | Ejecución realista y consistencia backtest ↔ Paper | [docs/EJECUCION.md](docs/EJECUCION.md) |
 | Registro de accesos al periodo de prueba (TE) | [docs/REGISTRO_TE.md](docs/REGISTRO_TE.md) |
+| **Informe de la estrategia** (entregable nº 3, métricas generadas por código) | [docs/INFORME_ESTRATEGIA.md](docs/INFORME_ESTRATEGIA.md) |
+| **Guion de la demo de 10 minutos** (entregable nº 5) | [docs/DEMO.md](docs/DEMO.md) |
+| **Matriz de evidencia de la rúbrica** y verificación previa a la entrega | [docs/evidencia/MATRIZ_RUBRICA.md](docs/evidencia/MATRIZ_RUBRICA.md), [docs/evidencia/pre_delivery_check.md](docs/evidencia/pre_delivery_check.md) |
+| Datos, temporalidades, zona horaria y huecos | [docs/DATOS.md](docs/DATOS.md) |
 | Historial por paquete de trabajo | [docs/CHANGELOG.md](docs/CHANGELOG.md) |
 
 ## Cómo decide (resumen)
@@ -69,9 +73,10 @@ Una decisión por vela diaria cerrada y por par (BTC, ETH, SOL, ADA contra USDT;
 ## Pruebas y calidad
 
 ```bash
-cd backend && ../.venv/Scripts/python -m pytest -q     # 302 pruebas (Linux/macOS: ../.venv/bin/python)
+cd backend && ../.venv/Scripts/python -m pytest -q     # 310 pruebas (Linux/macOS: ../.venv/bin/python)
 cd frontend && npm run build && npm test               # TypeScript estricto + build + pruebas del cliente WebSocket
 python scripts/scan_secrets.py                         # sin secretos ni rutas de órdenes reales
+python scripts/pre_delivery_check.py                   # lista de la rúbrica + matriz de evidencia + entregables
 ```
 
 El CI (`.github/workflows/ci.yml`) corre `ruff`, `mypy` (no estricto), `pytest`, el build del frontend con tipos
