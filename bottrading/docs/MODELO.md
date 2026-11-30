@@ -157,6 +157,29 @@ Precisa detalles que el pre-registro dejó abiertos. Se commitea sola, antes de 
   pasan al mismo `Agent` (estrategia y riesgo de `config/`, perfil `academico`). Las redes se entrenan en Colab, que
   exporta sus probabilidades. Así el backtest local es idéntico para todos y no necesita TensorFlow.
 
+### Enmienda 2 — 2026-11-30, antes de calibrar o elegir `p_min` (WP-10)
+
+- **Calibración separada de VA:** el modelo elegido en el WP-9 se reentrena con las filas de TR hasta el 80 % de
+  sus fechas. Luego se descartan `GAP_DIAS` = 20 emisiones, y el calibrador se ajusta con el 20 % final de TR. VA no
+  interviene en el calibrador, solo en `p_min` y en la estrategia. El modelo que se usa en VA, en el bot y en TE es
+  ese par (modelo del 80 % + calibrador), ambos congelados.
+- **Método:** Platt (regresión logística sobre el logit de la probabilidad). Se elige porque tiene 2 parámetros:
+  la isotónica, con unas 1 200 filas de calibración, se sobreajusta con facilidad. La isotónica se reporta solo
+  como comparación y no se usa.
+- **Diagrama de confiabilidad:** 10 cuantiles de probabilidad predicha en VA, más Brier y ECE (error de calibración
+  esperado, ponderado por bin), antes y después de calibrar.
+- **`p_min`:** candidatos {0.20, 0.25, 0.30, 0.35, 0.40}. Gana el de mayor Sharpe neto en el backtest de VA (mismo
+  `Agent`, perfil `academico`), entre los que tengan **al menos 5 operaciones cerradas** en VA. Si ninguno llega a
+  5, se fija 0.30 y se declara que no hay base empírica para el umbral. En el informe se marca, junto al diagrama,
+  la probabilidad de equilibrio de la operación (`p* = (L + c)/(W + L)` con las distancias de SL/TP y el costo de
+  ida y vuelta).
+- **Estrategia (regla 8):** con el `p_min` elegido, se comparan las 12 combinaciones de SL/TP {1.5/3, 2/4, 1/2} ATR
+  × filtros del WP-7 {sí, no} × entrada {mercado, límite} contra los valores de partida (1.5/3, sí, mercado), en VA
+  y en las pruebas de los 4 pliegues. En cada pliegue, el modelo y el calibrador se ajustan con la misma división
+  80/20 de su entrenamiento. Una alternativa reemplaza a la de partida solo si tiene mayor Sharpe neto en VA **y**
+  en al menos 3 de los 4 pliegues. Si varias cumplen, gana la de mayor Sharpe en VA. Un Sharpe indefinido (sin
+  operaciones) cuenta como peor que cualquier valor definido.
+
 ## Resultados de las líneas base (WP-11A)
 
 <!-- LINEAS_BASE:INICIO -->
