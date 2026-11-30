@@ -45,14 +45,16 @@ class Council:
         votes, trace, refs = [], [], []
         for agent in self.cfg.agents:
             if agent == "sentimiento":
-                data = self.sentiment.current() if self.sentiment is not None else None
+                view = dict(views.get(agent, {}))
+                as_of = view.pop("as_of_ms", None)    # cierre de la vela que se decide: sin datos futuros
+                data = self.sentiment.current(as_of) if self.sentiment is not None else None
                 if data is None:                      # falla suave: abstención sin LLM
                     v = Vote(agente=agent, voto="abstener", confianza=0.0, razon="fuente de sentimiento no disponible")
                     votes.append(v)
                     trace.append({**v.model_dump(), "peso": weights.get(agent, 0.0), "latencia_ms": 0.0,
                                   "prompt": None, "origen": "sin_fuente"})
                     continue
-                payload = {**views.get(agent, {}), "datos_externos": data}
+                payload = {**view, "datos_externos": data}
             else:
                 payload = views[agent]
             remaining = self.cfg.deadline_s - (self._clock() - start)

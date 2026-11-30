@@ -149,6 +149,7 @@ class ForecastModel:
         x = X[-1:]
         if not np.isfinite(x).all():
             raise ModelContractError(f"{self.symbol}: historia insuficiente para las {len(self.variables)} variables.")
+        self.last_features = {n: float(v) for n, v in zip(self.variables, x[0])}   # para la bitácora (WP-20)
         xs = self.scaler.transform(x)
         if hasattr(self.model, "predict_proba"):
             raw = float(self.model.predict_proba(xs)[0, 1])

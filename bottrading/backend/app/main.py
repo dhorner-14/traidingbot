@@ -317,6 +317,37 @@ def create_app(settings: Settings | None = None, agent: Agent | None = None, db:
         d["ordenes"] = db.paper_orders_for_decision(decision_id)
         return d
 
+    @app.get("/api/audit/verify", dependencies=auth)
+    def audit_verify():
+        """Recorre la cadena de hashes (WP-20): «ok» o el primer id roto."""
+        return db.verify_audit()
+
+    @app.get("/api/audit/export", dependencies=auth)
+    def audit_export(format: str = Query("jsonl", pattern="^(jsonl|csv)$"), from_id: int | None = Query(None, alias="from"),
+                     to_id: int | None = Query(None, alias="to")):
+        """Exporta la bitácora (jsonl o csv). Incluye el hash final para verificar la copia."""
+        from fastapi.responses import PlainTextResponse
+        rows = db.audit_rows(from_id, to_id)
+        start_prev = rows[0]["prev_hash"] if rows else None
+        final = rows[-1]["hash"] if rows else None
+        if format == "jsonl":
+            lines = [json.dumps({"id": r["id"], "ts": r["ts"], "kind": r["kind"], "payload": json.loads(r["payload_json"]),
+                                 "prev_hash": r["prev_hash"], "hash": r["hash"]}, ensure_ascii=False) for r in rows]
+            lines.append(json.dumps({"tipo": "cierre", "registros": len(rows), "hash_inicial_previo": start_prev,
+                                     "hash_final": final}, ensure_ascii=False))
+            return PlainTextResponse("\n".join(lines) + "\n", media_type="application/x-ndjson",
+                                     headers={"Content-Disposition": "attachment; filename=bitacora.jsonl"})
+        import csv as _csv
+        import io
+        buf = io.StringIO()
+        w = _csv.writer(buf)
+        w.writerow(["id", "ts", "kind", "payload_json", "prev_hash", "hash"])
+        for r in rows:
+            w.writerow([r["id"], r["ts"], r["kind"], r["payload_json"], r["prev_hash"], r["hash"]])
+        w.writerow(["# hash_final", final, len(rows), "", start_prev, ""])
+        return PlainTextResponse(buf.getvalue(), media_type="text/csv",
+                                 headers={"Content-Disposition": "attachment; filename=bitacora.csv"})
+
     @app.get("/api/orders", dependencies=auth)
     def orders(mode: str = "live", symbol: str | None = None, limit: int = Query(100, ge=1, le=1000)):
         return db.orders(check_mode(mode), symbol, limit)

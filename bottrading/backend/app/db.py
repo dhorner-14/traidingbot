@@ -9,6 +9,8 @@ y `ALTER TABLE ... ADD COLUMN`: nunca se borra información existente.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import sqlite3
 import threading
 from collections.abc import Callable
@@ -106,6 +108,15 @@ MIGRATIONS: list[tuple[int, list[str]]] = [
     (8, [                              # WP-16: traza completa por agente y recorrido del pipeline
         "ALTER TABLE decisions ADD COLUMN agent_trace TEXT",
     ]),
+    (10, [                             # WP-20: bitácora inmutable con hash encadenado
+        """CREATE TABLE IF NOT EXISTS audit_log (
+             id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, kind TEXT NOT NULL,
+             payload_json TEXT NOT NULL, prev_hash TEXT NOT NULL, hash TEXT NOT NULL)""",
+        """CREATE TRIGGER IF NOT EXISTS audit_log_no_update BEFORE UPDATE ON audit_log
+             BEGIN SELECT RAISE(ABORT, 'audit_log es inmutable: no se permite UPDATE'); END""",
+        """CREATE TRIGGER IF NOT EXISTS audit_log_no_delete BEFORE DELETE ON audit_log
+             BEGIN SELECT RAISE(ABORT, 'audit_log es inmutable: no se permite DELETE'); END""",
+    ]),
     (9, [                              # WP-17: resultados del consejo (reales y en sombra) e historial de pesos
         """CREATE TABLE IF NOT EXISTS agent_outcomes (
              id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT, mode TEXT NOT NULL, symbol TEXT NOT NULL,
@@ -118,6 +129,27 @@ MIGRATIONS: list[tuple[int, list[str]]] = [
         "CREATE INDEX IF NOT EXISTS ix_outcomes ON agent_outcomes(mode, symbol, resolved)",
     ]),
 ]
+MIGRATIONS.sort(key=lambda m: m[0])
+
+
+GENESIS_HASH = hashlib.sha256(b"bot-trading-paper:audit_log:genesis").hexdigest()
+
+
+def canonical(obj) -> str:
+    """JSON canónico: claves ordenadas, sin espacios, UTF-8. Determinista para el hash de la bitácora."""
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=_jsonable)
+
+
+def _jsonable(o):
+    try:
+        return float(o)
+    except (TypeError, ValueError):
+        return str(o)
+
+
+def chain_hash(prev_hash: str, ts: str, kind: str, payload) -> str:
+    """hash = sha256(prev_hash ‖ json_canónico({ts, kind, payload}))."""
+    return hashlib.sha256((prev_hash + canonical({"ts": ts, "kind": kind, "payload": payload})).encode("utf-8")).hexdigest()
 
 
 def now_iso() -> str:
@@ -236,6 +268,46 @@ class Database:
             if equity_row is not None:
                 self._insert("equity", {**equity_row, **base})
             self._save_sleeve(mode, symbol, sleeve)
+            self.append_audit(self.conn, "ordenes", {**base, "ordenes_trabajo": changed, "ejecuciones": fills})
+
+    # ---- bitácora inmutable (WP-20) ----
+    @staticmethod
+    def append_audit(conn, kind: str, payload: dict) -> str:
+        """Agrega un registro encadenado DENTRO de la transacción en curso. El payload nunca lleva secretos."""
+        ts = now_iso()
+        row = conn.execute("SELECT hash FROM audit_log ORDER BY id DESC LIMIT 1").fetchone()
+        prev = row[0] if row else GENESIS_HASH
+        body = json.loads(canonical(payload))
+        h = chain_hash(prev, ts, kind, body)
+        conn.execute("INSERT INTO audit_log(ts, kind, payload_json, prev_hash, hash) VALUES(?,?,?,?,?)",
+                     (ts, kind, canonical(body), prev, h))
+        return h
+
+    def audit_rows(self, from_id: int | None = None, to_id: int | None = None) -> list[dict]:
+        q, p = "SELECT * FROM audit_log WHERE 1=1", []
+        if from_id is not None:
+            q += " AND id >= ?"; p.append(from_id)
+        if to_id is not None:
+            q += " AND id <= ?"; p.append(to_id)
+        return self._query(q + " ORDER BY id", p)
+
+    @staticmethod
+    def verify_chain(rows: list[dict], start_prev: str = GENESIS_HASH) -> dict:
+        """Recorre la cadena: cada prev_hash debe ser el hash anterior y cada hash debe recalcularse igual."""
+        prev = start_prev
+        for r in rows:
+            payload = r["payload"] if "payload" in r else json.loads(r["payload_json"])
+            if r["prev_hash"] != prev:
+                return {"ok": False, "primer_id_roto": r["id"], "motivo": "prev_hash no coincide con el registro anterior",
+                        "n": len(rows)}
+            if chain_hash(prev, r["ts"], r["kind"], payload) != r["hash"]:
+                return {"ok": False, "primer_id_roto": r["id"], "motivo": "el hash no coincide con el contenido",
+                        "n": len(rows)}
+            prev = r["hash"]
+        return {"ok": True, "n": len(rows), "ultimo_hash": prev}
+
+    def verify_audit(self) -> dict:
+        return self.verify_chain(self.audit_rows())
 
     # ---- idempotencia ----
     def is_processed(self, mode, symbol, open_time) -> bool:
@@ -251,7 +323,8 @@ class Database:
 
     def record_step(self, mode, symbol, open_time, decision: dict, order: dict | None, equity_row: dict, sleeve: dict,
                     *, orders: list[dict] | None = None,
-                    extra: Callable[[sqlite3.Connection, int], None] | None = None) -> bool:
+                    extra: Callable[[sqlite3.Connection, int], None] | None = None,
+                    audit: dict | None = None) -> bool:
         """Guarda la vela procesada en UNA transacción. Devuelve False (sin escribir nada) si ya estaba procesada.
 
         - `order` (compatibilidad) y/o `orders`: ejecuciones a insertar en `orders`.
@@ -273,6 +346,8 @@ class Database:
             self._save_sleeve(mode, symbol, sleeve)
             if extra is not None:
                 extra(self.conn, decision_id)
+            self.append_audit(self.conn, "decision", {"decision_id": decision_id, **base, "decision": decision,
+                                                      "ejecuciones": fills, **(audit or {})})
         return True
 
     def record_manual_order(self, mode, symbol, order: dict, equity_row: dict, sleeve: dict, candle_time: int,
@@ -286,6 +361,7 @@ class Database:
             self._save_sleeve(mode, symbol, sleeve)
             if extra is not None:
                 extra(self.conn)
+            self.append_audit(self.conn, "orden_manual", {**base, "ejecucion": order})
 
     def reset_mode(self, mode):
         """Limpia los datos de un modo (p. ej. antes de un replay). Nunca toca la bitácora ni los eventos."""
@@ -303,6 +379,8 @@ class Database:
         with self.lock, self.conn:
             self.conn.execute("INSERT INTO events(ts,level,component,kind,message,symbol) VALUES(?,?,?,?,?,?)",
                               (ts, level, component, kind, str(message)[:500], symbol))
+            self.append_audit(self.conn, "evento", {"level": level, "component": component, "kind": kind,
+                                                    "message": str(message)[:500], "symbol": symbol})
         if self.on_event is not None:
             try:
                 self.on_event({"ts": ts, "level": level, "component": component, "kind": kind,

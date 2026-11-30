@@ -456,3 +456,37 @@ de la rúbrica sube.
   REST; ahora ambos usan `time.monotonic()`.
 - **Pruebas:** `backend/tests/test_realtime.py` (7 pruebas) y `frontend/tests/liveSocket.test.ts` (4).
 - **Rúbrica:** criterio 1, Tiempo real → nivel 4.
+
+## WP-20 · Bitácora inmutable con hash encadenado, verificable y exportable
+
+- **Qué cambió:**
+  - Tabla `audit_log` (migración 10) con `hash = sha256(prev ‖ json_canónico(ts, kind, payload))` y un hash génesis
+    constante.
+  - Triggers que abortan UPDATE y DELETE. `reset_mode` no la toca.
+  - Se agregan registros **en la misma transacción** que:
+    - cada decisión: con las velas usadas (sha256 del OHLCV), las variables, el modelo, la decisión completa con su
+      traza, las ejecuciones y las órdenes de trabajo;
+    - cada cambio de órdenes y cada liquidación;
+    - cada evento: bloqueos, kill switch y rearme, ruta real bloqueada, cambio de configuración, pesos.
+  - `GET /api/audit/verify` y `GET /api/audit/export?format=jsonl|csv&from=&to=` (con el hash final), con botones
+    en la UI.
+  - `scripts/reconstruct_decision.py` usa solo `audit_log` y verifica la cadena y la coherencia entre pasos.
+  - `docs/BITACORA.md`.
+- **Corrección encontrada al reconstruir una decisión real:** el agente de sentimiento usaba el índice Fear & Greed
+  **actual** en fechas pasadas de la repetición, es decir, datos futuros. Ahora descarga el histórico y usa el último
+  valor publicado hasta el cierre de la vela; si no hay dato alineado, se abstiene. Prueba
+  `test_sentiment_uses_the_value_published_up_to_the_decided_candle`.
+- **Evidencia:** `docs/evidencia/reconstruccion_decision.txt`, con una decisión real (datos de MEXC, clasificador
+  congelado y consejo con Ollama local) explicada de punta a punta y todas las comprobaciones en `ok`. El contacto
+  con fechas de TE quedó en `docs/REGISTRO_TE.md`.
+- **Pruebas:** `tests/test_audit.py` cubre:
+  - El encadenado.
+  - Los triggers.
+  - Que `verify` detecte el primer registro alterado.
+  - Que no haya secretos.
+  - Que la exportación reconstruya el mismo hash, también por rango.
+  - La reconstrucción con una base que solo tiene `audit_log`.
+  - La detección de un registro incoherente.
+- **Rúbrica:** criterio 1, Persistencia y trazabilidad → nivel 4. Lista de la rúbrica: «Cada decisión se puede
+  reconstruir desde la bitácora».
+
