@@ -66,7 +66,7 @@ class FakeLLM:
         self.votes = votes or {}
         self.default = ("vetar", 0.9) if action == "vetar" else ("confirmar", 0.6)
 
-    def vote(self, agent, payload, timeout=None):
+    def vote(self, agent, payload, timeout=None, deadline_at=None):
         self.calls += 1
         self.payloads.append((agent, payload))
         if self.error:

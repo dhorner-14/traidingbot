@@ -2,6 +2,7 @@ export type Mode = "live" | "replay";
 export type AgentStatus = "stopped" | "running" | "paused";
 
 export interface Decision {
+  decision_source?: "reglas" | "consejo" | "fallback" | "abstencion" | null;
   id: number;
   mode: Mode;
   symbol: string;
@@ -90,4 +91,9 @@ export interface RiskStatus {
   bloqueo_por_simbolo: Record<string, Flag>;
   limites: Record<string, Limit> & { perdida_diaria_simbolo: { tope: number } };
   patrimonio_total: number;
+}
+
+export interface LlmHealth {
+  disponible: boolean; url: string; modelo: string; modelo_descargado: boolean; latencia_ms: number;
+  error: string | null; failure_mode: string | null; fallback_policy: string | null; url_local_o_privada: boolean;
 }

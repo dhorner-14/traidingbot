@@ -47,7 +47,7 @@ def test_d_exits_work_while_llm_is_down(make_agent, db):
     assert s["qty"] > 0 and s["sl_price"] is not None
     # 2) Ollama cae y la siguiente vela perfora el SL: la salida se ejecuta igual (no consulta al LLM)
     a.llm = FakeLLM(error=OllamaUnavailable("Ollama detenido"))
-    a.council = Council(a.llm, CouncilConfig())
+    a.council = Council(a.llm, CouncilConfig(failure_mode="pause"))
     a.use_llm = True
     cs = a.mexc.data["BTCUSDT"]
     from app.mexc import Candle
