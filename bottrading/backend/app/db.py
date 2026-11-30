@@ -99,6 +99,9 @@ MIGRATIONS: list[tuple[int, list[str]]] = [
     (6, [                              # WP-12: prompts usados en cada decisión (nombre, versión, sha256)
         "ALTER TABLE decisions ADD COLUMN prompt_versions TEXT",
     ]),
+    (7, [                              # WP-15: origen de la decisión (reglas | consejo | fallback | abstencion)
+        "ALTER TABLE decisions ADD COLUMN decision_source TEXT",
+    ]),
 ]
 
 

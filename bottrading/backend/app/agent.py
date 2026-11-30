@@ -8,6 +8,7 @@ Liquidar es una acción explícita aparte (`liquidate`).
 from __future__ import annotations
 
 import json
+import math
 import threading
 import time
 from time import perf_counter
@@ -15,8 +16,8 @@ from time import perf_counter
 from . import execution as X
 from .config import RiskConfig, StrategyConfig, load_strategy
 from .db import Database, now_iso
-from .errors import (InvalidCandleData, InvalidLLMResponse, MexcUnavailable, ModelContractError,
-                     OllamaUnavailable, StaleDataError)
+from .errors import (InvalidCandleData, InvalidLLMResponse, LLMDeadlineExceeded, MexcUnavailable,
+                     ModelContractError, OllamaUnavailable, StaleDataError)
 import numpy as np
 
 from .features import indicators, returns
@@ -291,15 +292,21 @@ class Agent:
         is_prob = delta is not None
         if delta is None:
             delta = self.risk.symbol_rules[symbol].delta
-        above = forecast >= delta if is_prob else forecast > delta          # v2: prob ≥ p_min | v1: pronóstico > delta
-        signal = "comprar" if above else "salir_o_efectivo"
+        # Abstención (WP-15): sin entradas nuevas si la salida del modelo no es finita o el modelo está degradado.
+        abstain = None
+        if forecast is None or not math.isfinite(forecast):
+            abstain, forecast = "la salida del modelo no es un número finito", None
+        elif self.model_status() == "degradado":
+            abstain = "modelo degradado (deriva, WP-11B): se reentrena antes de abrir entradas"
+        above = abstain is None and (forecast >= delta if is_prob else forecast > delta)   # v2: prob ≥ p_min
+        signal = "comprar" if above else ("abstencion" if abstain else "salir_o_efectivo")
         ind = indicators(closes)
         busy = has_pos or pending_entry
         entry_ok, met, unmet, reg = entry_conditions(candles, signal == "comprar", self.strategy.filters())
         cond = {"cumplidas": met, "incumplidas": unmet, "regimen": reg}
         wants_entry = signal == "comprar" and entry_ok
         rule_action = ("comprar" if not busy else "mantener") if wants_entry else \
-            ("vender" if has_pos and signal != "comprar" and self.strategy.contrary_signal_exit else "mantener")
+            ("vender" if has_pos and signal == "salir_o_efectivo" and self.strategy.contrary_signal_exit else "mantener")
 
         llm_action = llm_reason = None
         latency = None
@@ -310,8 +317,11 @@ class Agent:
         if proposed == "comprar" and pending_entry:
             proposed = "mantener"                      # ya hay una entrada pendiente de esta operación
         strategy_block = None
+        decision_source = "reglas"
         if signal == "comprar" and not entry_ok and not busy:   # (2) la estrategia es una regla determinista
             strategy_block = "condiciones de entrada incumplidas: " + ", ".join(unmet)
+        if abstain and not busy:
+            strategy_block, decision_source = f"abstención: {abstain}", "abstencion"
 
         # Pérdida de ESTA vela: contra el cierre anterior, con la posición que había al inicio de la vela.
         prev_close = candles[-2].close if len(candles) >= 2 else last.close
@@ -354,6 +364,7 @@ class Agent:
                 t0 = perf_counter()
                 try:
                     council_out = self.council.decide(views, forecast if is_prob else None, delta if is_prob else None)
+                    decision_source = "consejo"
                     prompt_refs = council_out["prompts"]
                     coord = council_out["coordinacion"]
                     llm_action = "confirmar" if council_out["confirma"] else "vetar"
@@ -362,15 +373,27 @@ class Agent:
                     if not council_out["confirma"]:
                         final_action, risk_status, risk_reason = "mantener", "rechazado", f"consejo: {coord['motivo']}"
                         plan_vetoed = True
-                except InvalidLLMResponse as exc:      # respuesta inválida: la entrada no se abre ese día
-                    final_action, risk_status, risk_reason = "mantener", "rechazado", f"respuesta del LLM rechazada: {exc}"
-                    llm_reason, plan_vetoed = risk_reason, True
-                    self.db.log_event("warn", "llm", "invalid_json", str(exc), symbol)
-                except OllamaUnavailable as exc:       # LLM caído: sin entrada; las salidas ya se procesaron
-                    llm_failure, plan_vetoed = exc, True
-                    final_action, risk_status, risk_reason = "mantener", "rechazado", f"LLM no disponible: {exc}"
-                    llm_reason = risk_reason
-                    self.db.log_event("error", "llm", "llm_unavailable", str(exc), symbol)
+                except (InvalidLLMResponse, OllamaUnavailable) as exc:
+                    kind = ("invalid_json" if isinstance(exc, InvalidLLMResponse) else
+                            "llm_deadline" if isinstance(exc, LLMDeadlineExceeded) else "llm_unavailable")
+                    self.db.log_event("warn" if kind == "invalid_json" else "error", "llm", kind, str(exc), symbol)
+                    cfg = self.council.cfg
+                    if cfg.failure_mode == "pause":    # protocolo del curso: pausar decisiones nuevas
+                        plan_vetoed = True
+                        if kind != "invalid_json":
+                            llm_failure = exc
+                        label = "respuesta del LLM rechazada" if kind == "invalid_json" else "LLM no disponible"
+                        final_action, risk_status, risk_reason = "mantener", "rechazado", f"{label}: {exc}"
+                        llm_reason = risk_reason
+                    else:                              # respaldo determinista: el bot no se pausa
+                        decision_source = "fallback"
+                        if cfg.fallback_policy == "rules":
+                            llm_reason = f"respaldo «rules» ({kind}): se aplica la acción candidata. {exc}"
+                        else:
+                            plan_vetoed = True
+                            final_action, risk_status, risk_reason = (
+                                "mantener", "rechazado", f"respaldo conservador ({kind}): sin entradas nuevas")
+                            llm_reason = f"{risk_reason}. {exc}"
                 latency = (perf_counter() - t0) * 1000
             if plan is None:
                 final_action, risk_status, risk_reason = "mantener", "rechazado", f"estrategia: {why}"
@@ -405,7 +428,8 @@ class Agent:
                         sizing_method=(plan.sizing or {}).get("method") if plan else None,
                         sizing_detail=json.dumps(plan.sizing, ensure_ascii=False) if plan and plan.sizing else None,
                         entry_conditions=json.dumps(cond, ensure_ascii=False), regime=reg["tendencia"] + "/" + reg["volatilidad"],
-                        prompt_versions=json.dumps(prompt_refs, ensure_ascii=False) if prompt_refs else None)
+                        prompt_versions=json.dumps(prompt_refs, ensure_ascii=False) if prompt_refs else None,
+                        decision_source=decision_source)
         eq_row = dict(cash=broker.cash, qty=broker.qty, price=last.close, equity=new_sleeve["last_equity"])
         fill_rows = [self._fill_row(*f) for f in fills]
 
@@ -421,6 +445,10 @@ class Agent:
         if llm_failure is not None:                     # la vela (y sus salidas) ya quedó guardada
             raise llm_failure
         return {"symbol": symbol, **decision}
+
+    def model_status(self) -> str:
+        """`ok` | `degradado`. Lo escribe el monitor de deriva (WP-11B, scripts/retrain_check.py)."""
+        return self.db.get_state("model_status", "ok") or "ok"
 
     def _council_views(self, mode, symbol, date, candles, forecast, delta, is_prob, ind, met, reg, plan, total_eq,
                        expo, port) -> dict:

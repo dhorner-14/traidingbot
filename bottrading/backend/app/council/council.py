@@ -32,6 +32,11 @@ class Council:
         self.weights_fn = weights_fn or (lambda: dict(cfg.weights))
         self._clock = clock
 
+    def _deadline_for_llm(self, remaining: float) -> float | None:
+        """Plazo absoluto en el reloj del cliente LLM (si tiene uno), para que sus reintentos no lo superen."""
+        clock = getattr(self.llm, "_clock", None)
+        return clock() + remaining if callable(clock) else None
+
     def decide(self, views: dict, p_model: float | None, p_min: float | None) -> dict:
         """Devuelve {'confirma', 'votos', 'coordinacion', 'prompts', 'latencia_ms'}. Propaga los fallos del LLM
         (OllamaUnavailable, LLMDeadlineExceeded, InvalidLLMResponse) para que el agente aplique el respaldo."""
@@ -55,7 +60,8 @@ class Council:
                 raise LLMDeadlineExceeded(f"Plazo total del consejo agotado ({self.cfg.deadline_s:g} s) antes de "
                                           f"consultar al agente {agent}.")
             t0 = self._clock()
-            v = self.llm.vote(agent, payload, timeout=min(self.cfg.timeout_s, remaining))
+            v = self.llm.vote(agent, payload, timeout=min(self.cfg.timeout_s, remaining),
+                              deadline_at=self._deadline_for_llm(remaining))
             lat = (self._clock() - t0) * 1000
             ref = self.llm.prompt_refs([agent])[0]
             refs.append(ref)

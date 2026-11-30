@@ -38,11 +38,26 @@ def test_02_stale_data_blocks_decisions(make_agent, db, risk):
 
 # 3) Ollama detenido ---------------------------------------------------------------------------------------------
 def test_03_ollama_down_pauses(make_agent, db):
+    """Modo `pause` (protocolo del curso): con una entrada candidata y Ollama caído se pausan las decisiones nuevas."""
+    from dataclasses import replace
     a = make_agent(llm=FakeLLM(error=OllamaUnavailable("Ollama no respondió; ejecuta `ollama serve`")), use_llm=True)
+    a.council.cfg = replace(a.council.cfg, failure_mode="pause")
     a.start(); a._stop_evt.set()
     a.run_live_cycle()
     assert a.status == "paused" and "ollama" in a.pause_reason.lower()
     assert db.orders("live") == []
+
+
+def test_03b_ollama_down_fallback_keeps_running(make_agent, db):
+    """Modo `fallback` (por defecto, WP-15): el bot no se pausa; política conservadora = sin entradas nuevas."""
+    a = make_agent(llm=FakeLLM(error=OllamaUnavailable("Ollama no respondió; ejecuta `ollama serve`")), use_llm=True)
+    assert a.council.cfg.failure_mode == "fallback" and a.council.cfg.fallback_policy == "conservative"
+    a.start(); a._stop_evt.set()
+    a.run_live_cycle()
+    d = db.decisions("live", "BTCUSDT", 1)[0]
+    assert a.status == "running" and db.orders("live") == []
+    assert d["decision_source"] == "fallback" and "respaldo conservador" in d["risk_reason"]
+    assert "llm_unavailable" in kinds(db)
 
 
 # 4) JSON inválido del LLM ----------------------------------------------------------------------------------------

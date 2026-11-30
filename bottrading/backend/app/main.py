@@ -16,10 +16,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from .agent import Agent
-from .config import load_strategy, MODES, Settings, load_risk, load_settings, save_risk
+from .config import load_council, load_strategy, MODES, Settings, load_risk, load_settings, save_risk
 from .db import Database
 from .errors import ConfigError, InvalidCandleData, MexcUnavailable, OllamaUnavailable
-from .llm import OllamaClient
+from .llm import OllamaClient, is_local_or_private
 from .mexc import MexcClient
 from .model import load_models
 
@@ -65,11 +65,26 @@ def create_app(settings: Settings | None = None, agent: Agent | None = None, db:
         db = db or Database(settings.db_path)
         strategy = load_strategy()
         models = load_models(settings.models_dir, risk.symbols, strategy.modelo)
-        llm = OllamaClient(settings.ollama_url, settings.ollama_model)
+        council_cfg = load_council()
+        llm = OllamaClient(settings.ollama_url, settings.ollama_model, timeout=council_cfg.timeout_s)
         mexc = MexcClient(settings.mexc_base_url,
                           on_blocked=lambda msg: db.log_event("error", "security", "real_trading_blocked", msg))
-        agent = Agent(risk, db, mexc, llm, models, poll_seconds=settings.poll_seconds, strategy=strategy)
+        from .council import Council
+        from .council.sentiment import FearGreed
+        sentiment = None
+        if council_cfg.sentiment.get("enabled", True):
+            sentiment = FearGreed(cache_hours=council_cfg.sentiment.get("cache_hours", 6),
+                                  timeout_s=council_cfg.sentiment.get("timeout_s", 5),
+                                  on_filtered=lambda o, c: db.log_event("warn", "llm", "prompt_injection_filtered", c),
+                                  on_error=lambda msg: db.log_event("warn", "sentiment", "source_unavailable", msg))
+        council = Council(llm, council_cfg, sentiment=sentiment)
+        agent = Agent(risk, db, mexc, llm, models, poll_seconds=settings.poll_seconds, strategy=strategy,
+                      council=council)
     db = agent.db
+    if not is_local_or_private(settings.ollama_url):    # el LLM debe ser local o de red privada
+        db.log_event("warn", "security", "ollama_not_private",
+                     f"OLLAMA_URL={settings.ollama_url} no es loopback ni red privada: los datos de la decisión "
+                     "saldrían del equipo. Usa un Ollama local.")
     if getattr(agent.mexc, "on_blocked", "absent") is None:     # cliente inyectado: registrar igual los bloqueos
         agent.mexc.on_blocked = lambda msg: db.log_event("error", "security", "real_trading_blocked", msg)
 
@@ -235,6 +250,16 @@ def create_app(settings: Settings | None = None, agent: Agent | None = None, db:
         save_risk(agent.risk, settings.risk_path)
         db.log_event("info", "audit", "risk_config_changed", f"{old} → {changes}")
         return {"actualizado": changes}
+
+    @app.get("/api/llm/health", dependencies=auth)
+    def llm_health():
+        """Salud de Ollama (WP-15) y modo de falla configurado. No expone datos del bot."""
+        h = agent.llm.health() if hasattr(agent.llm, "health") else {"disponible": False, "error": "sin cliente"}
+        cfg = agent.council.cfg if agent.council is not None else None
+        h.update({"failure_mode": cfg.failure_mode if cfg else None, "fallback_policy": cfg.fallback_policy if cfg else None,
+                  "timeout_s": cfg.timeout_s if cfg else None, "deadline_s": cfg.deadline_s if cfg else None,
+                  "url_local_o_privada": is_local_or_private(settings.ollama_url)})
+        return h
 
     @app.post("/api/llm/chat", dependencies=auth)
     def llm_chat(body: ChatBody):

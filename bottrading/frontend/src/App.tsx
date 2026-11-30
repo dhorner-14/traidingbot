@@ -3,7 +3,7 @@ import { api, ApiError } from "./api";
 import EquityChart from "./EquityChart";
 import PerformancePanel from "./PerformancePanel";
 import RiskPanel from "./RiskPanel";
-import type { Decision, EquityPoint, EventRow, Metrics, Mode, RiskStatus, Status } from "./types";
+import type { Decision, EquityPoint, EventRow, Metrics, Mode, RiskStatus, LlmHealth, Status } from "./types";
 
 const usd = (v: number) => v.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const pct = (v: number | null | undefined, d = 2) => (v == null ? "—" : `${(v * 100).toFixed(d)} %`);
@@ -26,6 +26,7 @@ export default function App() {
   const [events, setEvents] = useState<EventRow[]>([]);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [riskSt, setRiskSt] = useState<RiskStatus | null>(null);
+  const [llmHealth, setLlmHealth] = useState<LlmHealth | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -55,6 +56,15 @@ export default function App() {
     const id = setInterval(refresh, 5000);
     return () => clearInterval(id);
   }, [refresh, key]);
+
+  // Salud del LLM (WP-15): cada 30 s; si Ollama cae, el bot sigue con el respaldo configurado.
+  useEffect(() => {
+    if (!key) return;
+    const check = () => api<LlmHealth>("/api/llm/health", key).then(setLlmHealth).catch(() => setLlmHealth(null));
+    check();
+    const id = setInterval(check, 30000);
+    return () => clearInterval(id);
+  }, [key]);
 
   const act = async (path: string, ok: string, init: RequestInit = { method: "POST" }) => {
     setBusy(true); setNotice(""); setError("");
@@ -159,7 +169,15 @@ export default function App() {
               </li>
             ))}
           </ul>
-          <p className="hint">Modelos: {status.models.map((m) => `${m.type} ${m.version}`).filter((x, i, a) => a.indexOf(x) === i).join(", ")}<br />LLM local: {status.llm.model}</p>
+          <p className="hint">Modelos: {status.models.map((m) => `${m.type} ${m.version}`).filter((x, i, a) => a.indexOf(x) === i).join(", ")}<br />LLM local: {status.llm.model}{" "}
+            {llmHealth && (
+              <span className={llmHealth.disponible ? "llm-ok" : "llm-down"} title={llmHealth.error ?? ""}>
+                {llmHealth.disponible ? "● disponible" : "● no disponible"}
+                {!llmHealth.disponible && ` (respaldo: ${llmHealth.failure_mode === "pause" ? "pausa" : llmHealth.fallback_policy})`}
+              </span>
+            )}
+            {llmHealth && !llmHealth.url_local_o_privada && <><br /><b>Aviso:</b> OLLAMA_URL no es local ni privada.</>}
+          </p>
         </aside>
 
         <main className="main">
@@ -172,7 +190,9 @@ export default function App() {
                   ? <>El modelo estima una probabilidad de {pct(d.forecast, 1)} de tocar el TP antes que el SL (umbral p_min {pct(d.delta, 0)}), por eso la señal es{" "}</>
                   : <>El modelo estima {pct(d.forecast)} para el siguiente día (umbral {pct(d.delta)}), por eso la señal es{" "}</>}
                 {d.signal === "comprar" ? "estar comprado" : "estar en efectivo"}.
-                {d.llm_action && <> El LLM propuso <b>{d.llm_action}</b>{d.llm_reason ? `: ${d.llm_reason}` : ""}.</>}
+                {d.llm_action && <> El consejo de agentes decidió <b>{d.llm_action}</b>{d.llm_reason ? `: ${d.llm_reason}` : ""}.</>}
+                {d.decision_source === "fallback" && <> <b>Respaldo determinista</b> (LLM no disponible).</>}
+                {d.decision_source === "abstencion" && <> <b>Abstención:</b> sin entradas nuevas.</>}
                 {!d.llm_action && d.llm_reason && <> {d.llm_reason}.</>}
               </p>
               <p className={`risk ${d.risk_status}`}><b>Riesgo: {RISK_LABEL[d.risk_status]}.</b> {d.risk_reason}</p>

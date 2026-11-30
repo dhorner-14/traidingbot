@@ -105,3 +105,33 @@ Orden del ciclo en `agent.process_candle`:
 - **Proxy `/api/llm/chat`:** **deshabilitado por defecto** (`LLM_PROXY_ENABLED=0`, devuelve 404). Si se activa,
   solo reenvía mensajes y devuelve texto: no tiene acceso a la base, a la configuración ni al estado. Una prueba
   verifica que una respuesta «compra todo» no crea decisiones ni órdenes.
+
+## Robustez: tiempo máximo, respaldo y abstención (WP-15)
+
+La configuración vive en `config/council.yaml`.
+
+| Parámetro | Valor | Significado |
+|---|---|---|
+| `timeout_s` | 20 | Máximo por llamada al LLM |
+| `deadline_s` | 60 | Plazo **total** por decisión, incluidos reintentos y esperas. Ni el cliente ni el consejo reintentan ni esperan más allá de él (`LLMDeadlineExceeded`). |
+| `failure_mode` | `fallback` | Decisión abierta nº 1. `pause` conserva el protocolo del curso: con una entrada candidata y Ollama caído, la vela se guarda con sus salidas y después se pausan las decisiones nuevas. |
+| `fallback_policy` | `conservative` | Con `fallback`, el bot **no se pausa**. `conservative` no abre entradas nuevas; `rules` aplica la acción candidata como si el consejo la hubiera confirmado. |
+
+- **Origen de la decisión:** cada decisión guarda `decision_source` (migración 7):
+  - `reglas`: sin LLM;
+  - `consejo`: el consejo respondió;
+  - `fallback`: Ollama falló, agotó el plazo o devolvió JSON inválido (el motivo queda en `risk_reason` y en los
+    eventos `llm_unavailable`, `llm_deadline` e `invalid_json`);
+  - `abstencion`.
+- **Las salidas no dependen del LLM:** SL, TP, tiempo y riesgo proceden siempre, en los dos modos.
+- **Abstención:** si `model_status` = `degradado` (lo escribe el monitor de deriva del WP-11B) o la salida del modelo
+  no es un número finito, no se abren entradas y no se consulta al LLM. Las salidas siguen.
+- **Salud:** `GET /api/llm/health` (con clave) informa:
+  - si Ollama responde, su latencia y si el modelo está descargado;
+  - el modo de falla configurado;
+  - si `OLLAMA_URL` es local o de red privada.
+
+  La UI muestra un indicador junto al nombre del LLM. Al arrancar, si `OLLAMA_URL` no es loopback ni red privada,
+  se registra la advertencia `ollama_not_private`.
+- **Mensaje de `OllamaUnavailable`:** explica el comportamiento según `failure_mode`. Ya no afirma que siempre se
+  pausa.

@@ -21,7 +21,7 @@ class Voter:
         self.plan, self.calls, self.payloads = plan, [], {}
         self.delay, self.clock = delay, clock
 
-    def vote(self, agent, payload, timeout=None):
+    def vote(self, agent, payload, timeout=None, deadline_at=None):
         self.calls.append((agent, timeout))
         self.payloads[agent] = payload
         if self.clock is not None:

@@ -351,3 +351,30 @@ de la rúbrica sube.
   dos pruebas: `test_full_cycle_with_llm` (3 entradas × 3 agentes; la 4.ª la bloquea el riesgo antes del LLM) y la
   del proxy activado.
 - **Rúbrica:** criterio 4, Jerarquía y vetos → nivel 4.
+
+## WP-15 · Robustez: tiempo máximo, abstención y respaldo
+
+- **Qué cambió:**
+  - `OllamaClient._chat` respeta un plazo total (`deadline_at`) que incluye reintentos y esperas. El consejo se lo
+    pasa a cada agente.
+  - `failure_mode: fallback | pause` y `fallback_policy: conservative | rules` en `council.yaml`, con `fallback`
+    por defecto.
+  - `decision_source` en cada decisión (migración 7).
+  - Abstención por modelo degradado o por una salida no finita.
+  - `OllamaClient.health` y `GET /api/llm/health`, con un indicador en la UI.
+  - Validación de que `OLLAMA_URL` sea loopback o red privada (evento `ollama_not_private`).
+  - Mensaje de `OllamaUnavailable` según el modo.
+  - `main.py` arma el consejo con la fuente de sentimiento real y registra sus eventos.
+- **Pruebas:** `tests/test_robustness.py` cubre:
+  - El tiempo por llamada.
+  - El plazo total con reintentos y esperas, y el plazo del consejo completo.
+  - El respaldo conservador ante caída, plazo agotado y JSON inválido.
+  - El respaldo `rules`.
+  - Las salidas en modo `fallback`.
+  - La abstención por modelo degradado y por NaN o infinito.
+  - La comprobación de URL local o privada.
+  - La configuración por defecto.
+
+  Además: la prueba 03 se duplicó (`test_03_ollama_down_pauses` en modo `pause` y
+  `test_03b_ollama_down_fallback_keeps_running`) y hay una prueba nueva, `test_llm_health_endpoint`.
+- **Rúbrica:** criterio 4, Robustez → nivel 4.

@@ -151,3 +151,36 @@ def test_metrics_endpoint_validates_and_returns_summary(api):
     r = c.get("/api/metrics?mode=replay", headers=H).json()
     assert {"win_rate", "win_rate_ic95", "sharpe", "profit_factor", "max_drawdown", "equilibrio", "costos",
             "muestra_pequena"} <= set(r)
+
+
+def test_llm_health_endpoint(api):
+    import requests
+
+    from app.llm import OllamaClient
+
+    c, agent, _ = api
+
+    class Tags:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"models": [{"name": "llama3.1:8b"}]}
+
+    class S:
+        def get(self, url, timeout=None):
+            return Tags()
+
+    agent.llm = OllamaClient(model="llama3.1:8b", session=S())
+    assert c.get("/api/llm/health").status_code == 401
+    h = c.get("/api/llm/health", headers=H).json()
+    assert h["disponible"] and h["modelo_descargado"] and h["failure_mode"] == "fallback"
+    assert h["url_local_o_privada"] is True
+
+    class Down:
+        def get(self, url, timeout=None):
+            raise requests.exceptions.ConnectionError()
+
+    agent.llm = OllamaClient(session=Down())
+    h = c.get("/api/llm/health", headers=H).json()
+    assert h["disponible"] is False and h["error"] == "ConnectionError"

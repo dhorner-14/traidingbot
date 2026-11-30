@@ -128,3 +128,6 @@ th { color: var(--muted); font-weight: 500; font-size: .82rem; }
 .paper-badge { display: inline-block; margin-right: 8px; padding: 2px 8px; border-radius: 6px; font-size: 0.75em; font-weight: 800; letter-spacing: 0.08em; vertical-align: middle; color: #fff; background: #b45309; }
 
 .tiles small { color: var(--muted, #666); font-size: 0.8rem; }
+
+.llm-ok { color: var(--good, #1a7f37); font-weight: 600; }
+.llm-down { color: var(--bad, #b42318); font-weight: 600; }
