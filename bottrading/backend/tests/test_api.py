@@ -257,3 +257,17 @@ def test_candles_endpoint_validation_and_errors(api):
     agent.mexc.fail = MexcUnavailable("MEXC no responde")
     r = c.get("/api/candles?symbol=BTCUSDT", headers=H)
     assert r.status_code == 503 and "MEXC" in r.json()["detail"]
+
+
+def test_execution_report_endpoint(api):
+    """WP-22: supuesto contra medido (n, media, p50, p75, p95) a partir de las ejecuciones en vivo anotadas."""
+    c, agent, db = api
+    assert c.get("/api/execution/report").status_code == 401
+    r = c.get("/api/execution/report", headers=H).json()
+    assert r["medido_total"]["n"] == 0 and r["supuesto_bps"] == agent.risk.spread_bps + agent.risk.slippage_bps
+    with db.lock, db.conn:
+        for i, s in enumerate((1.0, 2.0, 3.0, 10.0)):
+            db.conn.execute("INSERT INTO orders(mode, symbol, candle_time, side, status, slip_real_bps, slip_assumed_bps)"
+                            " VALUES('live','BTCUSDT',?, 'buy','executed',?,7)", (i, s))
+    r = c.get("/api/execution/report", headers=H).json()
+    assert r["medido_total"]["n"] == 4 and r["medido_buy"]["p50"] == 2.5 and r["medido_sell"]["n"] == 0

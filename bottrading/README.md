@@ -112,6 +112,29 @@ poco valor predictivo. Perder menos que comprar y mantener en un mercado que cay
 rentabilidad: refleja sobre todo que el bot pasó tiempo en efectivo. El veredicto del modelo frente a la línea base
 pre-registrada se documenta en `docs/MODELO.md`.
 
+## Ejecución: deslizamiento supuesto contra medido (WP-22)
+
+En vivo (Paper), cada ejecución a mercado se anota con el precio medio, el VWAP del libro público de MEXC para su
+monto y el deslizamiento real (`orders.slip_real_bps`), consultable en `GET /api/execution/report`. Muestreo del
+libro con los montos que usa el bot:
+
+<!-- DESLIZAMIENTO:INICIO -->
+Medido el 2026-11-30 con `scripts/measure_slippage.py` (12 muestras del libro público por par, cada 5 s). Deslizamiento sobre el precio medio, en puntos básicos por lado.
+
+| Par | Monto | Supuesto (medio spread + deslizamiento) | Medido: media | p50 | p95 |
+|---|---|---|---|---|---|
+| BTCUSDT | 2,500 USDT | 7 | 0.036 | 0.009 | 0.138 |
+| BTCUSDT | 12,500 USDT | 7 | 0.246 | 0.012 | 0.42 |
+| ETHUSDT | 2,500 USDT | 7 | 0.438 | 0.03 | 1.616 |
+| ETHUSDT | 12,500 USDT | 7 | 0.563 | 0.188 | 1.997 |
+| SOLUSDT | 2,500 USDT | 7 | 1.536 | 0.694 | 6.606 |
+| SOLUSDT | 12,500 USDT | 7 | 2.224 | 1.561 | 7.073 |
+| ADAUSDT | 2,500 USDT | 7 | 6.899 | 4.296 | 10.336 |
+| ADAUSDT | 12,500 USDT | 7 | 13.095 | 12.316 | 17.62 |
+
+p75 de la entrada típica (todos los pares) = **3.447 pb**. Regla: el deslizamiento fijo del backtest es el máximo entre el supuesto (5 pb) y el p75 medido menos el medio spread → **5.00 pb**: el supuesto actual ya es más conservador que lo medido, se conserva.
+<!-- DESLIZAMIENTO:FIN -->
+
 ## Seguridad
 - Secretos solo en `.env` del servidor (ignorado por git); `.env.example` sin valores.
 - Todas las rutas `/api/*` (salvo `/api/health`) exigen `X-API-Key` (comparación en tiempo constante). Cambiar configuración, iniciar, detener y el proxy del LLM están protegidos.

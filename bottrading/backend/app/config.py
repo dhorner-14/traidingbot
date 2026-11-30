@@ -109,6 +109,7 @@ class RiskConfig:
     max_drawdown: float = 0.15
     max_open_positions: int = 3
     max_consecutive_losses: int = 3
+    slippage_model: str = "fixed"           # WP-22: fixed | book (book solo en vivo)
 
     def sizing_config(self):
         from .sizing import SizingConfig
@@ -135,6 +136,8 @@ class RiskConfig:
 
     def validate(self):
         from .costs import COST_PROFILES, CUSTOM_PROFILE
+        if self.slippage_model not in ("fixed", "book"):
+            raise ConfigError("risk.yaml: slippage_model debe ser 'fixed' o 'book'.")
         if self.initial_capital <= 0 or not self.symbols:
             raise ConfigError("risk.yaml: initial_capital debe ser > 0 y symbols no puede estar vacío.")
         for name in ("maker_fee_rate", "taker_fee_rate", "slippage_bps", "spread_bps"):

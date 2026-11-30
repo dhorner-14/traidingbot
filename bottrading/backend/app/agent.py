@@ -43,6 +43,7 @@ class Agent:
             from .council import Council
             council = Council(llm, load_council())
         self.council = council
+        self._last_book: dict = {}
         self.learner = None
         if council is not None:                        # WP-17: pesos auditados contra resultados reales y en sombra
             from .council.learning import WeightLearner
@@ -452,6 +453,7 @@ class Agent:
                         agent_trace=json.dumps(trace, ensure_ascii=False, default=float))
         eq_row = dict(cash=broker.cash, qty=broker.qty, price=last.close, equity=new_sleeve["last_equity"])
         fill_rows = [self._fill_row(*f) for f in fills]
+        self._annotate_fills(mode, symbol, fill_rows)
 
         opened = any(f[2] == "entrada" for f in fills) or any(o["kind"] == "entry" for o in changed.values()
                                                                if o.get("created_at") == now_ms)
@@ -530,6 +532,30 @@ class Agent:
         """Velas cerradas para el gráfico (no intervienen en la decisión)."""
         return self.mexc.closed_candles(symbol, limit=limit)
 
+    def _book(self, mode: str, symbol: str, side: str, notional: float | None = None, qty: float | None = None):
+        """Deslizamiento medido con el libro público (WP-22). Solo en vivo; si el libro no responde, None."""
+        if mode != "live" or not hasattr(self.mexc, "depth"):
+            return None
+        from .slippage import book_fill
+        try:
+            return book_fill(self.mexc.depth(symbol), side, self.risk.spread_bps + self.risk.slippage_bps,
+                             notional=notional, qty=qty)
+        except Exception as exc:                       # medir nunca debe impedir la operación
+            self.db.log_event("warn", "execution", "book_unavailable", f"{symbol}: {type(exc).__name__}", symbol)
+            return None
+
+    def _annotate_fills(self, mode: str, symbol: str, rows: list[dict]):
+        """Agrega a las ejecuciones a mercado en vivo el precio medio, el VWAP y el deslizamiento real y supuesto."""
+        if mode != "live":
+            return
+        for r in rows:
+            if r.get("status") != "executed" or r.get("order_type") != "market":
+                continue
+            b = self._last_book.pop((symbol, r["side"]), None) or self._book(mode, symbol, r["side"], qty=r.get("qty"))
+            if b is not None:
+                r.update(ref_mid=b.ref_mid, vwap_fill=b.vwap_fill, slip_real_bps=b.slip_real_bps,
+                         slip_assumed_bps=b.slip_assumed_bps)
+
     def model_status(self) -> str:
         """`ok` | `degradado`. Lo escribe el monitor de deriva (WP-11B, scripts/retrain_check.py)."""
         return self.db.get_state("model_status", "ok") or "ok"
@@ -597,7 +623,14 @@ class Agent:
             changed[eid] = entry
             return True, ""
         cap = self.strategy.fill_participation * bar.volume
+        book = self._book(mode, symbol, "buy", notional=plan.size_notional)
+        if book is not None and self.risk.slippage_model == "book" and book.complete:
+            # Modo book (solo en vivo): el costo de mercado sale del libro real (VWAP vs medio) en lugar del fijo.
+            from dataclasses import replace as _replace
+            broker.costs = _replace(broker.costs, spread_bps=0.0, slippage_bps=max(0.0, book.slip_real_bps))
         fill = broker.buy(exec_price, plan.size_notional, "market", max_qty=cap)
+        if book is not None:
+            self._last_book[(symbol, "buy")] = book
         if fill.status != "executed":
             entry.update(status="rejected", reason=fill.reason)
             changed[eid] = entry
@@ -730,7 +763,7 @@ class Agent:
                     idx = len(cs) - steps + k
                     exec_price = cs[idx + 1].open if idx + 1 < len(cs) else cs[idx].close   # apertura de t+1
                     now_ms = cs[idx].close_time + 60_000
-                    records.append(self.process_candle(mode, s, cs[: idx + 1], exec_price, now_ms,
+                    records.append(self.process_candle(mode, s, cs[max(0, idx + 1 - MIN_HISTORY): idx + 1], exec_price, now_ms,
                                                        "llm" if use_llm else "model"))
         except OllamaUnavailable as exc:
             error = str(exc)
