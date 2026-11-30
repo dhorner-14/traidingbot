@@ -1,0 +1,224 @@
+{
+  "generado": "2026-11-30T03:49:14+00:00",
+  "muestras": 12,
+  "espera_s": 5.0,
+  "supuesto_bps_por_lado": 7,
+  "supuesto": {
+    "spread_bps_medio": 2,
+    "slippage_bps": 5
+  },
+  "por_par": {
+    "BTCUSDT": {
+      "entrada_tipica": {
+        "monto_usdt": 2500.0,
+        "compra": {
+          "n": 12,
+          "media": 0.023,
+          "p50": 0.009,
+          "p75": 0.012,
+          "p95": 0.082
+        },
+        "venta": {
+          "n": 12,
+          "media": 0.05,
+          "p50": 0.009,
+          "p75": 0.011,
+          "p95": 0.232
+        },
+        "ambos": {
+          "n": 24,
+          "media": 0.036,
+          "p50": 0.009,
+          "p75": 0.011,
+          "p95": 0.138
+        },
+        "libro_suficiente": true
+      },
+      "bolsa_completa": {
+        "monto_usdt": 12500.0,
+        "compra": {
+          "n": 12,
+          "media": 0.048,
+          "p50": 0.011,
+          "p75": 0.014,
+          "p95": 0.212
+        },
+        "venta": {
+          "n": 12,
+          "media": 0.443,
+          "p50": 0.012,
+          "p75": 0.019,
+          "p95": 2.362
+        },
+        "ambos": {
+          "n": 24,
+          "media": 0.246,
+          "p50": 0.012,
+          "p75": 0.014,
+          "p95": 0.42
+        },
+        "libro_suficiente": true
+      }
+    },
+    "ETHUSDT": {
+      "entrada_tipica": {
+        "monto_usdt": 2500.0,
+        "compra": {
+          "n": 12,
+          "media": 0.03,
+          "p50": 0.03,
+          "p75": 0.03,
+          "p95": 0.03
+        },
+        "venta": {
+          "n": 12,
+          "media": 0.845,
+          "p50": 0.817,
+          "p75": 1.522,
+          "p95": 1.705
+        },
+        "ambos": {
+          "n": 24,
+          "media": 0.438,
+          "p50": 0.03,
+          "p75": 0.649,
+          "p95": 1.616
+        },
+        "libro_suficiente": true
+      },
+      "bolsa_completa": {
+        "monto_usdt": 12500.0,
+        "compra": {
+          "n": 12,
+          "media": 0.116,
+          "p50": 0.141,
+          "p75": 0.159,
+          "p95": 0.186
+        },
+        "venta": {
+          "n": 12,
+          "media": 1.01,
+          "p50": 0.903,
+          "p75": 1.67,
+          "p95": 2.061
+        },
+        "ambos": {
+          "n": 24,
+          "media": 0.563,
+          "p50": 0.188,
+          "p75": 0.774,
+          "p95": 1.997
+        },
+        "libro_suficiente": true
+      }
+    },
+    "SOLUSDT": {
+      "entrada_tipica": {
+        "monto_usdt": 2500.0,
+        "compra": {
+          "n": 12,
+          "media": 1.38,
+          "p50": 0.694,
+          "p75": 0.694,
+          "p95": 4.559
+        },
+        "venta": {
+          "n": 12,
+          "media": 1.693,
+          "p50": 0.694,
+          "p75": 1.194,
+          "p95": 5.77
+        },
+        "ambos": {
+          "n": 24,
+          "media": 1.536,
+          "p50": 0.694,
+          "p75": 0.819,
+          "p95": 6.606
+        },
+        "libro_suficiente": true
+      },
+      "bolsa_completa": {
+        "monto_usdt": 12500.0,
+        "compra": {
+          "n": 12,
+          "media": 1.886,
+          "p50": 1.31,
+          "p75": 1.573,
+          "p95": 5.263
+        },
+        "venta": {
+          "n": 12,
+          "media": 2.563,
+          "p50": 1.715,
+          "p75": 2.049,
+          "p95": 7.614
+        },
+        "ambos": {
+          "n": 24,
+          "media": 2.224,
+          "p50": 1.561,
+          "p75": 1.902,
+          "p95": 7.073
+        },
+        "libro_suficiente": true
+      }
+    },
+    "ADAUSDT": {
+      "entrada_tipica": {
+        "monto_usdt": 2500.0,
+        "compra": {
+          "n": 12,
+          "media": 3.914,
+          "p50": 3.871,
+          "p75": 4.296,
+          "p95": 4.528
+        },
+        "venta": {
+          "n": 12,
+          "media": 9.884,
+          "p50": 10.336,
+          "p75": 10.336,
+          "p95": 17.227
+        },
+        "ambos": {
+          "n": 24,
+          "media": 6.899,
+          "p50": 4.296,
+          "p75": 10.336,
+          "p95": 10.336
+        },
+        "libro_suficiente": true
+      },
+      "bolsa_completa": {
+        "monto_usdt": 12500.0,
+        "compra": {
+          "n": 12,
+          "media": 9.592,
+          "p50": 8.492,
+          "p75": 10.3,
+          "p95": 13.496
+        },
+        "venta": {
+          "n": 12,
+          "media": 16.598,
+          "p50": 17.504,
+          "p75": 17.531,
+          "p95": 24.47
+        },
+        "ambos": {
+          "n": 24,
+          "media": 13.095,
+          "p50": 12.316,
+          "p75": 17.504,
+          "p95": 17.62
+        },
+        "libro_suficiente": true
+      }
+    }
+  },
+  "p75_entrada_tipica_bps": 3.447,
+  "regla_calibracion": "slippage_bps del backtest = max(supuesto actual, p75 medido − medio spread)",
+  "slippage_bps_propuesto": 5,
+  "cambia_config": false
+}

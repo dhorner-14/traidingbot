@@ -3,7 +3,7 @@ from tests.conftest import FakeLLM, FakeModel, make_candles
 
 
 def test_compare_three_strategies_same_period_and_costs(risk):
-    candles = {s: make_candles(n=80, seed=i, drift=0.002) for i, s in enumerate(risk.symbols)}
+    candles = {s: make_candles(n=200, seed=i, drift=0.002) for i, s in enumerate(risk.symbols)}   # MIN_HISTORY = 120 (WP-7)
     models = {s: FakeModel(0.01) for s in risk.symbols}
     res = run_compare(candles, models, risk, FakeLLM(), steps=30, include_llm=True)
     assert set(res) == {"modelo_sin_llm", "agente_con_llm", "comprar_y_mantener"}
@@ -18,7 +18,7 @@ def test_compare_three_strategies_same_period_and_costs(risk):
 
 
 def test_compare_win_rate_undefined_without_closed_trades(risk):
-    candles = {s: make_candles(n=80, seed=i) for i, s in enumerate(risk.symbols)}
+    candles = {s: make_candles(n=200, seed=i) for i, s in enumerate(risk.symbols)}
     models = {s: FakeModel(-0.05) for s in risk.symbols}          # nunca compra
     res = run_compare(candles, models, risk, None, steps=20, include_llm=False)
     assert res["modelo_sin_llm"]["win_rate_pct"] is None and res["modelo_sin_llm"]["operaciones_cerradas"] == 0

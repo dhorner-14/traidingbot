@@ -1,0 +1,5 @@
+simbolo,filas_crudas,duplicadas,desordenadas,nulos_o_infinitos,precio_no_positivo,ohlc_incoherente,volumen_cero,excluidas,filas_limpias,desde,hasta,huecos,dias_faltantes,horas_apertura_utc,cambio_hora_apertura,atipicos
+BTCUSDT,3311,0,0,0,0,0,0,1,3310,2017-10-25,2026-11-17,1,1,0/16,2018-08-23,7
+ETHUSDT,3311,0,0,0,0,0,0,1,3310,2017-10-25,2026-11-17,1,1,0/16,2018-08-23,6
+SOLUSDT,2325,0,0,0,0,0,0,1,2324,2020-07-08,2026-11-17,0,0,0,,4
+ADAUSDT,2701,0,0,0,0,0,0,1,2700,2019-06-28,2026-11-17,0,0,0,,4

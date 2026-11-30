@@ -1,0 +1,6 @@
+# Dependencias del CI (además de requirements.txt): lint, tipos y las pruebas que leen el conjunto de datos.
+pandas>=2.0
+ruff>=0.6
+mypy>=1.10
+types-PyYAML
+types-requests

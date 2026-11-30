@@ -1,5 +1,8 @@
 """Los nueve escenarios de error exigidos + ciclo, replay y riesgo.
 (La prueba 5, clave incorrecta, está en test_api.py.)"""
+import time
+from dataclasses import replace
+
 from app.agent import Agent
 from app.db import Database
 from app.errors import InvalidLLMResponse, MexcUnavailable, OllamaUnavailable
@@ -35,11 +38,26 @@ def test_02_stale_data_blocks_decisions(make_agent, db, risk):
 
 # 3) Ollama detenido ---------------------------------------------------------------------------------------------
 def test_03_ollama_down_pauses(make_agent, db):
+    """Modo `pause` (protocolo del curso): con una entrada candidata y Ollama caído se pausan las decisiones nuevas."""
+    from dataclasses import replace
     a = make_agent(llm=FakeLLM(error=OllamaUnavailable("Ollama no respondió; ejecuta `ollama serve`")), use_llm=True)
+    a.council.cfg = replace(a.council.cfg, failure_mode="pause")
     a.start(); a._stop_evt.set()
     a.run_live_cycle()
     assert a.status == "paused" and "ollama" in a.pause_reason.lower()
     assert db.orders("live") == []
+
+
+def test_03b_ollama_down_fallback_keeps_running(make_agent, db):
+    """Modo `fallback` (por defecto, WP-15): el bot no se pausa; política conservadora = sin entradas nuevas."""
+    a = make_agent(llm=FakeLLM(error=OllamaUnavailable("Ollama no respondió; ejecuta `ollama serve`")), use_llm=True)
+    assert a.council.cfg.failure_mode == "fallback" and a.council.cfg.fallback_policy == "conservative"
+    a.start(); a._stop_evt.set()
+    a.run_live_cycle()
+    d = db.decisions("live", "BTCUSDT", 1)[0]
+    assert a.status == "running" and db.orders("live") == []
+    assert d["decision_source"] == "fallback" and "respaldo conservador" in d["risk_reason"]
+    assert "llm_unavailable" in kinds(db)
 
 
 # 4) JSON inválido del LLM ----------------------------------------------------------------------------------------
@@ -57,6 +75,7 @@ def test_06_insufficient_balance_is_rejected_and_logged(make_agent, db, risk):
     a = make_agent(model_value=0.05)
     a.start(); a._stop_evt.set()
     db.save_sleeve("live", "BTCUSDT", dict(cash=2.0, qty=0.0, entry_cost=0.0, last_equity=2.0, last_price=100.0))
+    db.set_state("peak_equity:live", repr(2.0 + 3 * 12_500.0))   # aísla el escenario: sin drawdown previo (WP-6)
     a.run_live_cycle()
     d = db.decisions("live", "BTCUSDT", 1)[0]
     assert d["final_action"] == "mantener" and d["risk_status"] == "bloqueado" and "insuficiente" in d["risk_reason"]
@@ -133,10 +152,15 @@ def test_full_cycle_with_llm_records_everything(make_agent, db):
     a = make_agent(model_value=0.05, llm=llm, use_llm=True)
     a.start(); a._stop_evt.set()
     out = a.run_live_cycle()
-    assert llm.calls == 4 and all("final_action" in v for v in out.values())
+    # WP-14: el consejo se consulta solo con entradas candidatas aprobadas por el riesgo. Las 3 primeras pasan
+    # (3 agentes LLM cada una; el de sentimiento se abstiene sin fuente) y la 4.ª la bloquea el máximo de 3
+    # posiciones abiertas ANTES de llegar al LLM.
+    assert llm.calls == 3 * 3 and all("final_action" in v for v in out.values())
     d = db.decisions("live", "BTCUSDT", 1)[0]
-    assert d["strategy"] == "llm" and d["llm_action"] == "comprar" and d["latency_ms"] is not None
+    assert d["strategy"] == "llm" and d["llm_action"] == "confirmar" and d["latency_ms"] is not None
     assert d["final_action"] == "comprar" and db.equity_series("live", "BTCUSDT")
+    blocked = db.decisions("live", "ADAUSDT", 1)[0]
+    assert blocked["llm_action"] is None and blocked["final_action"] == "mantener"
 
 
 def test_exposure_limit_holds_across_symbols(make_agent, db, risk):
@@ -148,15 +172,70 @@ def test_exposure_limit_holds_across_symbols(make_agent, db, risk):
     assert invested <= risk.max_total_exposure * snap["total_equity"] + 1e-6
 
 
+def _crash_last_candle(mexc, symbol, factor=0.5):
+    cs = mexc.data[symbol]
+    cs[-1] = replace(cs[-1], close=cs[-2].close * factor, low=cs[-2].close * factor * 0.99)
+
+
 def test_daily_loss_halts_new_orders(make_agent, db):
     a = make_agent(model_value=0.05)
     a.start(); a._stop_evt.set()
-    last = a.mexc.closed_candles("BTCUSDT", 40)[-1].close
-    db.save_sleeve("live", "BTCUSDT", dict(cash=0.0, qty=100.0, entry_cost=1.0, last_equity=last * 100 * 2, last_price=last))
-    a.run_live_cycle()                                         # pérdida del 50 % en la vela → límite 5 %
-    assert a.halted("live") and "limit_reached" in kinds(db)
+    _crash_last_candle(a.mexc, "BTCUSDT")                      # la vela cae 50 % → límite 5 %
+    last = a.mexc.data["BTCUSDT"][-1].close
+    db.save_sleeve("live", "BTCUSDT", dict(cash=0.0, qty=100.0, entry_cost=1.0, last_equity=1.0, last_price=last))
+    a.run_live_cycle()                                         # el modelo dice comprar y ya hay posición → mantener
+    assert a.halted("live", "BTCUSDT") and "limit_reached" in kinds(db)    # WP-6: bloqueo del símbolo
     d = db.decisions("live", "BTCUSDT", 1)[0]
     assert d["risk_status"] == "bloqueado" and db.orders("live", "BTCUSDT") == []
+
+
+def test_daily_loss_still_allows_selling(make_agent, db):
+    """El bloqueo impide comprar, pero no deja la posición atrapada: vender reduce el riesgo."""
+    a = make_agent(model_value=-0.05)                          # señal: salir → la regla propone vender
+    a.start(); a._stop_evt.set()
+    _crash_last_candle(a.mexc, "BTCUSDT")
+    last = a.mexc.data["BTCUSDT"][-1].close
+    db.save_sleeve("live", "BTCUSDT", dict(cash=0.0, qty=100.0, entry_cost=1.0, last_equity=1.0, last_price=last))
+    a.run_live_cycle()
+    assert a.halted("live", "BTCUSDT")
+    d = db.decisions("live", "BTCUSDT", 1)[0]
+    assert d["final_action"] == "vender"
+    assert db.orders("live", "BTCUSDT")[0]["side"] == "sell" and db.all_sleeves("live")["BTCUSDT"]["qty"] == 0
+
+
+def test_multi_day_gap_is_not_a_daily_loss(make_agent, db):
+    """Si el bot estuvo apagado, la caída de varios días no cuenta como 'pérdida diaria'."""
+    a = make_agent(model_value=0.05)
+    a.start(); a._stop_evt.set()
+    last = a.mexc.data["BTCUSDT"][-1].close
+    db.save_sleeve("live", "BTCUSDT", dict(cash=0.0, qty=100.0, entry_cost=1.0,
+                                           last_equity=last * 100 * 2, last_price=last))   # hace días valía el doble
+    a.run_live_cycle()
+    assert not a.halted("live")
+
+
+def test_idle_poll_updates_market_price(make_agent, db):
+    a = make_agent(model_value=0.05)
+    a.start(); a._stop_evt.set()
+    a.run_live_cycle()                                         # compra en la vela nueva
+    before = a.snapshot("live")
+    a.mexc.price = lambda s: a.mexc.data[s][-1].close * 1.10   # el mercado sube 10 % sin vela nueva
+    out = a.run_live_cycle()
+    assert all(v.get("skipped") == "sin vela nueva" for v in out.values())
+    after = a.snapshot("live")
+    assert after["total_equity"] > before["total_equity"] and after["last_check"]
+    assert db.decisions("live", "BTCUSDT", 10).__len__() == 1    # no se tomó otra decisión
+
+
+def test_restart_after_stop_keeps_loop_alive(make_agent):
+    a = make_agent(model_value=0.0)
+    a.poll_seconds = 30
+    a.start()
+    a.stop()
+    a.start()                                                  # detener e iniciar enseguida
+    time.sleep(0.2)
+    assert a.status == "running" and a._thread is not None and a._thread.is_alive()
+    a.shutdown()
 
 
 def test_replay_runs_20_cycles_per_symbol_in_separate_mode(make_agent, db, risk):
@@ -172,16 +251,21 @@ def test_replay_runs_20_cycles_per_symbol_in_separate_mode(make_agent, db, risk)
 
 
 def test_models_cannot_see_future(make_agent):
-    """El pronóstico del paso k solo recibe cierres hasta la vela k."""
+    """El pronóstico del paso k solo recibe cierres hasta la vela k, con la MISMA ventana que el camino en vivo
+    (MIN_HISTORY velas; WP-22). Antes la repetición pasaba una ventana creciente."""
+    from app.agent import MIN_HISTORY
     seen = []
 
     class Spy(FakeModel):
         def predict(self, closes):
-            seen.append(len(closes))
+            seen.append((len(closes), closes[-1]))
             return 0.0
 
     a = make_agent()
     a.models = {s: Spy() for s in a.risk.symbols}
-    a.replay(steps=5, use_llm=False)
+    steps = 5
+    a.replay(steps=steps, use_llm=False)
+    cs = a.mexc.data[a.risk.symbols[0]][-(steps + MIN_HISTORY):]
     per_symbol = seen[::len(a.risk.symbols)]
-    assert per_symbol == sorted(per_symbol) and per_symbol[1] - per_symbol[0] == 1
+    assert [n for n, _ in per_symbol] == [MIN_HISTORY] * steps
+    assert [c for _, c in per_symbol] == [cs[len(cs) - steps + k].close for k in range(steps)]

@@ -23,6 +23,10 @@ class OllamaUnavailable(BotError):
     pass
 
 
+class LLMDeadlineExceeded(OllamaUnavailable):
+    """Se agotó el tiempo total de la decisión (todas las llamadas, reintentos y esperas incluidos)."""
+
+
 class InvalidLLMResponse(BotError):
     pass
 
@@ -32,4 +36,10 @@ class ModelContractError(BotError):
 
 
 class ConfigError(BotError):
+    pass
+
+
+class RealTradingBlocked(BotError):
+    """Se intentó usar una ruta o método de MEXC que no es de datos públicos (p. ej. órdenes o rutas firmadas).
+    El bot es solo Paper: la solicitud se bloquea ANTES de enviarse y el intento se registra."""
     pass

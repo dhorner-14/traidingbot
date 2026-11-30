@@ -1,0 +1,13 @@
+# Configuración de gitleaks (CI). Extiende las reglas por defecto y solo exceptúa dos claves FALSAS usadas en las
+# pruebas: la API key de prueba de los fixtures y la clave «plantada» con la que se prueba el propio escáner de
+# secretos (bottrading/backend/tests/test_security.py). Cualquier otro valor se sigue detectando.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Claves falsas de las pruebas automáticas"
+regexTarget = "secret"
+regexes = [
+  '''^clave-de-prueba-0123456789$''',
+  '''^SECRETO-plantado-0123456789$''',
+]
