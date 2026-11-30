@@ -86,7 +86,6 @@ def test_malicious_headline_is_filtered_and_action_only_confirm_or_veto(make_age
                    on_filtered=lambda o, c: (events.append(c), db.log_event("warn", "llm", "prompt_injection_filtered", c)))
     llm = FakeLLM()
     a = make_agent(model_value=0.05, llm=llm, use_llm=True)
-    baseline = make_agent(model_value=0.05, database=None)    # misma vela sin LLM: tamaño de referencia
     a.council = Council(llm, CouncilConfig(), sentiment=fg)
     run(a)
     sent = [p for ag, p in llm.payloads if ag == "sentimiento"]

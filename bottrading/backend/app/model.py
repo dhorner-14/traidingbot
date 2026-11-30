@@ -155,6 +155,7 @@ class ForecastModel:
             raw = float(self.model.predict_proba(xs)[0, 1])
         else:                                                  # Keras: salida sigmoide
             raw = float(np.asarray(self.model.predict(xs, verbose=0)).ravel()[0])
+        assert self.calibrator is not None, "contrato v2 sin calibrador cargado"
         p = float(np.asarray(self.calibrator.transform(np.array([raw]))).ravel()[0])
         if not np.isfinite(p) or not 0.0 <= p <= 1.0:
             raise ModelContractError(f"{self.symbol}: la probabilidad calibrada no está en [0, 1] ({p}).")

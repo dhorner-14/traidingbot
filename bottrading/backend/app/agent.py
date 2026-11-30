@@ -757,10 +757,10 @@ class Agent:
             raise InvalidCandleData(f"Replay: historia insuficiente ({n} velas); se necesitan ≥{MIN_HISTORY + 1}.")
         steps = min(steps, n - MIN_HISTORY)
         try:
-            for k in range(steps):
+            for step in range(steps):
                 for s in syms:
                     cs = data[s]
-                    idx = len(cs) - steps + k
+                    idx = len(cs) - steps + step
                     exec_price = cs[idx + 1].open if idx + 1 < len(cs) else cs[idx].close   # apertura de t+1
                     now_ms = cs[idx].close_time + 60_000
                     records.append(self.process_candle(mode, s, cs[max(0, idx + 1 - MIN_HISTORY): idx + 1], exec_price, now_ms,

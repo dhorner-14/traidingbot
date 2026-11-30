@@ -128,7 +128,7 @@ def run_agent_variant(candles: dict, models: dict, risk: RiskConfig, llm, steps:
     agent.liquidate("replay", prices={s: candles[s][-1].close for s in candles})
     decisions = db.decisions("replay", None, 100000)
     times = sorted({d["candle_time"] for d in decisions})
-    by_t = {}
+    by_t: dict[int, float] = {}
     for e in db.equity_series("replay", None, 100000):
         if e["candle_time"] in times:
             by_t[e["candle_time"]] = by_t.get(e["candle_time"], 0.0) + e["equity"]
@@ -181,7 +181,8 @@ def extract_trades(orders: list, decisions: list, times: list) -> list[dict]:
     `entrada`/`salida` son índices de paso (0 = primera vela del periodo); el régimen es el de la decisión de entrada."""
     idx = {t: i for i, t in enumerate(times)}
     regime = {(d["symbol"], d["candle_time"]): d.get("regime") for d in decisions}
-    open_, out = {}, []
+    open_: dict[str, dict] = {}
+    out: list[dict] = []
     for o in sorted((o for o in orders if o["status"] == "executed"), key=lambda o: o["id"]):
         s = o["symbol"]
         if o["side"] == "buy":

@@ -12,7 +12,7 @@ from dotenv import load_dotenv
 
 from .errors import ConfigError
 
-ROOT = Path(os.environ.get("BOT_ROOT", Path(__file__).resolve().parents[2]))
+ROOT = Path(os.environ.get("BOT_ROOT") or Path(__file__).resolve().parents[2])
 MODES = ("live", "replay")
 
 
@@ -50,7 +50,7 @@ class StrategyConfig:
         if self.sl_mode not in ("atr", "swing"):
             raise ConfigError(f"strategy.yaml: sl_mode debe ser 'atr' o 'swing'; recibido {self.sl_mode!r}.")
         if self.entry_order_type not in ("market", "limit"):
-            raise ConfigError(f"strategy.yaml: entry_order_type debe ser 'market' o 'limit'.")
+            raise ConfigError("strategy.yaml: entry_order_type debe ser 'market' o 'limit'.")
         for name in ("atr_period", "swing_lookback", "max_hold_days"):
             if int(getattr(self, name)) < 1:
                 raise ConfigError(f"strategy.yaml: {name} debe ser ≥ 1.")
@@ -247,6 +247,7 @@ class Settings:
     auth_fail_limit: int = 10            # intentos fallidos de autenticación por IP y minuto (luego 429)
     llm_proxy_enabled: bool = False      # proxy /api/llm/chat (WP-14): deshabilitado salvo LLM_PROXY_ENABLED=1
     price_poll_seconds: float = 0.0      # WP-19: sondeo del ticker para el canal «price» (0 = apagado)
+    demo_mode: bool = False              # WP-23: DEMO_MODE=1 → velas de muestra y LLM simulado, sin MEXC ni Ollama
 
 
 def assert_paper_only(env=None, mexc_base_url: str | None = None):
@@ -273,15 +274,26 @@ def assert_paper_only(env=None, mexc_base_url: str | None = None):
                           f"({', '.join(sorted(PUBLIC_HOSTS))} por HTTPS).")
 
 
+def _truthy(v: str | None) -> bool:
+    return str(v or "").strip().lower() in ("1", "true", "si", "sí", "yes")
+
+
 def load_settings() -> Settings:
     load_dotenv(ROOT / ".env")
+    demo = _truthy(os.environ.get("DEMO_MODE"))
     key = os.environ.get("API_KEY", "").strip()
+    if demo and len(key) < 16:
+        # Modo demo sin claves: se genera una clave aleatoria y se muestra UNA vez en la consola (no se guarda).
+        import secrets
+        key = secrets.token_urlsafe(24)
+        print(f"\n  Modo demo · API_KEY temporal para entrar en la interfaz: {key}\n", flush=True)
     if len(key) < 16 or key.lower() in {"change-me", "changeme"}:
         raise ConfigError("API_KEY ausente o demasiado corta (mín. 16 caracteres). Defínela en .env "
                           "(ver .env.example); el backend no arranca sin una clave secreta.")
     assert_paper_only()
     cors = tuple(o.strip() for o in os.environ.get("CORS_ORIGINS", ",".join(DEFAULT_CORS)).split(",") if o.strip())
-    db = Path(os.environ.get("DB_PATH", "data/bot.db"))
+    # La demo usa SIEMPRE su propia base (DEMO_DB_PATH): nunca la del bot real aunque .env defina DB_PATH.
+    db = Path(os.environ.get("DEMO_DB_PATH", "data/demo.db") if demo else os.environ.get("DB_PATH", "data/bot.db"))
     return Settings(
         api_key=key,
         ollama_url=os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/"),
@@ -289,13 +301,14 @@ def load_settings() -> Settings:
         mexc_base_url=os.environ.get("MEXC_BASE_URL", "https://api.mexc.com").rstrip("/"),
         db_path=db if db.is_absolute() else ROOT / db,
         poll_seconds=float(os.environ.get("POLL_SECONDS", "300")),
-        models_dir=Path(os.environ.get("MODELS_DIR", ROOT / "models")),
-        risk_path=Path(os.environ.get("RISK_PATH", ROOT / "config" / "risk.yaml")),
+        models_dir=Path(os.environ.get("MODELS_DIR") or ROOT / "models"),
+        risk_path=Path(os.environ.get("RISK_PATH") or ROOT / "config" / "risk.yaml"),
         trading_mode="paper",
         cors_origins=cors,
         auth_fail_limit=int(os.environ.get("AUTH_FAIL_LIMIT", "10")),
         llm_proxy_enabled=os.environ.get("LLM_PROXY_ENABLED", "0").strip() in ("1", "true", "si", "sí"),
         price_poll_seconds=float(os.environ.get("PRICE_POLL_SECONDS", "10")),
+        demo_mode=demo,
     )
 
 

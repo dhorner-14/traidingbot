@@ -20,7 +20,7 @@ from dataclasses import asdict, dataclass
 from .config import StrategyConfig, SymbolRule
 from .costs import CostModel
 from .indicators import atr_wilder
-from .paper import Fill, PaperBroker
+from .paper import PaperBroker
 
 DAY_MS = 86_400_000
 HOUR_MS = 3_600_000

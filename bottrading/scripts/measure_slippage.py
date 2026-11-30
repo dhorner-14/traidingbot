@@ -72,7 +72,7 @@ def main():
     ev.write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
     lines = [f"Medido el {out['generado'][:10]} con `scripts/measure_slippage.py` ({a.muestras} muestras del libro "
              f"público por par, cada {a.espera:g} s). Deslizamiento sobre el precio medio, en puntos básicos por lado.", "",
-             f"| Par | Monto | Supuesto (medio spread + deslizamiento) | Medido: media | p50 | p95 |", "|---|---|---|---|---|---|"]
+             "| Par | Monto | Supuesto (medio spread + deslizamiento) | Medido: media | p50 | p95 |", "|---|---|---|---|---|---|"]
     for s, ks in res.items():
         for k, v in ks.items():
             m = v["ambos"]

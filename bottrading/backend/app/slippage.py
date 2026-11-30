@@ -40,12 +40,12 @@ def book_fill(depth: dict, side: str, assumed_bps: float, notional: float | None
     used = 0
     for price, avail in levels:
         if notional is not None:
-            need_n = notional - got_n
+            need_n = float(notional) - got_n
             if need_n <= 1e-12:
                 break
             take = min(avail, need_n / price)
         else:
-            need_q = qty - got_q
+            need_q = float(qty or 0.0) - got_q
             if need_q <= 1e-15:
                 break
             take = min(avail, need_q)

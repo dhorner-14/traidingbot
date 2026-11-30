@@ -528,3 +528,35 @@ de la rúbrica sube.
   visto en cada paso.
 - **Rúbrica:** criterio 5, Ejecución y Consistencia → nivel 4. Lista de la rúbrica: «Ninguna decisión usa la vela en
   curso ni datos futuros».
+
+## WP-23 · Calidad y entrega: CI, `.env.example`, modo demo y arranque en un comando
+
+- **Qué cambió:**
+  - `.github/workflows/ci.yml`, en la raíz del repositorio, con tres trabajos:
+    - backend (Python 3.12): `ruff`, `mypy` no estricto, `pytest`, escaneo propio;
+    - frontend (Node 22): `npm ci`, `npm run build` con tipos estrictos y `npm test`;
+    - `gitleaks`.
+  - `ruff.toml` con las reglas clásicas y `backend/requirements-ci.txt`. Se corrigieron los avisos reales: imports
+    sin usar, f-strings vacíos, una variable muerta y anotaciones de tipos para `mypy`.
+  - **Modo demo** (`DEMO_MODE=1`, `app/demo.py`):
+    - velas reales de muestra versionadas en `data/demo/`, anteriores a TE y con fechas desplazadas;
+    - consejo simulado por reglas, con el mismo esquema y los mismos prompts;
+    - el clasificador congelado;
+    - una base propia (`DEMO_DB_PATH`);
+    - una API key aleatoria mostrada una sola vez.
+
+    No usa la red y sigue exigiendo la clave.
+  - El backend sirve `frontend/dist` si existe (un solo puerto).
+  - Arranque en un comando: `scripts/start.sh`, `make demo`, `start-demo.bat` (además de `start-bot.bat`).
+  - `.env.example` completo. Las rutas vacías usan los valores por defecto.
+  - README reescrito: insignia del CI, arranque rápido, documentación, pruebas, resultados reales y limitaciones.
+- **Verificado localmente:** `ruff` y `mypy` limpios, `pytest`, `npm run build` y `npm test`. Además, `DEMO_MODE=1
+  ./scripts/start.sh` levantó la API y la interfaz en un solo puerto. El CI corre en GitHub al hacer push: todavía no
+  se ha ejecutado allí.
+- **Pruebas:** `tests/test_delivery.py` cubre:
+  - Toda variable que lee el código está en `.env.example`, sin valores que parezcan claves.
+  - El modo demo corre sin red, exige la clave, hace una repetición con el consejo simulado y la bitácora queda
+    íntegra.
+  - Las velas de la demo son anteriores a TE y terminan ayer.
+  - Las rutas vacías usan los valores por defecto.
+- **Rúbrica:** criterio 1, Calidad y entrega; criterio transversal, Seguridad → nivel 4. Entregable nº 1.
