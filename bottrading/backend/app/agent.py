@@ -299,6 +299,39 @@ class Agent:
             results.append({"symbol": symbol, "pnl": fill.pnl})
         return results
 
+    # ----------------------------------------------------------- desempeño
+    def performance(self, mode: str = "live", symbol: str | None = None) -> dict:
+        """Métricas (WP-3) desde la base: operaciones cerradas, patrimonio por vela, costos y equilibrio (WP-1)."""
+        from . import metrics as M
+        syms = [symbol] if symbol else list(self.risk.symbols)
+        orders = [o for o in self.db.orders(mode, symbol, 1_000_000) if o["status"] == "executed"]
+        rows = self.db.equity_series(mode, symbol, 1_000_000)
+        start_cap = self.risk.sleeve_capital * len(syms)
+        last = {s: self.risk.sleeve_capital for s in syms}
+        equity, in_mkt, total_rows, cur_t = [start_cap], 0, 0, None
+        for r in rows:                                   # orden cronológico; total del portafolio por vela
+            if r["symbol"] not in last:
+                continue
+            if cur_t is not None and r["candle_time"] != cur_t:
+                equity.append(sum(last.values()))
+            cur_t = r["candle_time"]
+            last[r["symbol"]] = r["equity"]
+            total_rows += 1
+            in_mkt += 1 if (r["qty"] or 0) > 0 else 0
+        if rows:
+            equity.append(sum(last.values()))
+        pnls = [o["pnl"] for o in orders if o["side"] == "sell" and o.get("pnl") is not None]
+        fees = sum(o.get("fee") or 0 for o in orders)
+        spread = sum(o.get("spread_cost") or 0 for o in orders)
+        slip = sum(o.get("slippage_cost") or 0 for o in orders)
+        out = M.summary(pnls, equity, costs={"comisiones": fees, "spread": spread, "deslizamiento": slip,
+                                              "total": fees + spread + slip},
+                        exposure=(in_mkt / total_rows) if total_rows else None,
+                        round_trip_cost_pct=self.risk.costs().round_trip_pct("market", "market"),
+                        net_returns=M.closed_trade_returns(orders))
+        out.update(mode=mode, symbol=symbol, cost_profile=self.risk.cost_profile, velas=len(equity) - 1)
+        return out
+
     # --------------------------------------------------------------- resumen
     def snapshot(self, mode="live") -> dict:
         symbols = {}

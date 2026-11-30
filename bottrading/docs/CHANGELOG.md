@@ -68,3 +68,15 @@ de la rúbrica sube.
   ~1e-12), convergencia del MACD, casos límite del RSI, entradas degeneradas y ausencia de datos futuros en los siete
   indicadores.
 - **Rúbrica:** criterio 2, Análisis técnico → nivel 4.
+
+## WP-3 · Métricas con incertidumbre
+
+- **Qué cambió:** `metrics.py` con acierto, intervalo de Wilson, expectativa (USDT y R), profit factor, RR neto,
+  drawdown máximo con duración, Sharpe (√365), exposición, costos y bandera `muestra_pequena` (< 30). El backtest y
+  `compare_strategies.py` usan estas funciones. Nuevo `GET /api/metrics?mode=&symbol=` (incluye el acierto de
+  equilibrio del WP-1) y panel «Desempeño» en la UI con el intervalo como rango y advertencia de muestra pequeña.
+  `docs/METRICAS.md`.
+- **Pruebas:** `tests/test_metrics.py` (Wilson 8/10 → [0.4902, 0.9433], expectativa, profit factor, RR, drawdown con
+  duración y sin recuperación, Sharpe sintético, muestra pequeña, endpoint con las mismas fórmulas que el backtest) y
+  `test_api` (validación del endpoint y 401 sin clave).
+- **Rúbrica:** criterio 2, Métricas → nivel 4; Costos → nivel 4 (el equilibrio ya se publica en API y UI).

@@ -33,7 +33,8 @@ def test_05_missing_and_wrong_key_are_rejected_and_logged(api):
     for path, method in [("/api/status", "get"), ("/api/decisions", "get"), ("/api/start", "post"), ("/api/stop", "post"),
                          ("/api/pause", "post"), ("/api/liquidate", "post"), ("/api/cycle/run", "post"),
                          ("/api/replay/run", "post"), ("/api/config/risk", "put"), ("/api/llm/chat", "post"),
-                         ("/api/events", "get"), ("/api/orders", "get"), ("/api/equity", "get")]:
+                         ("/api/events", "get"), ("/api/orders", "get"), ("/api/equity", "get"),
+                         ("/api/metrics", "get")]:
         assert getattr(c, method)(path).status_code == 401, path
         assert getattr(c, method)(path, headers={"X-API-Key": "incorrecta"}).status_code == 401, path
     assert agent.status == "stopped"                               # ninguna petición sin clave cambió nada
@@ -104,3 +105,12 @@ def test_no_real_order_routes_exist(api):
     # Ninguna ruta (de ningún método) apunta a cuentas, retiros o claves de exchange.
     every = list(c.app.openapi()["paths"])
     assert not [p for p in every if any(w in p.lower() for w in ("withdraw", "account", "apikey", "signature"))]
+
+
+def test_metrics_endpoint_validates_and_returns_summary(api):
+    c, agent, _ = api
+    assert c.get("/api/metrics?symbol=DOGEUSDT", headers=H).status_code == 422
+    assert c.get("/api/metrics?mode=otro", headers=H).status_code == 422
+    r = c.get("/api/metrics?mode=replay", headers=H).json()
+    assert {"win_rate", "win_rate_ic95", "sharpe", "profit_factor", "max_drawdown", "equilibrio", "costos",
+            "muestra_pequena"} <= set(r)
