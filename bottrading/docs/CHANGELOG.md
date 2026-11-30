@@ -505,3 +505,26 @@ de la rúbrica sube.
   - La tabla coincide con `app.openapi()` más las rutas WebSocket, y falla si falta o sobra una ruta.
   - Toda ruta autenticada declara sus errores.
 - **Rúbrica:** criterio 1, Arquitectura y BackEnd/API → nivel 4.
+
+## WP-22 · Ejecución realista y consistencia backtest ↔ Paper
+
+- **Qué cambió:**
+  - `MexcClient.depth`, con el endpoint verificado.
+  - `app/slippage.py`: VWAP del libro y deslizamiento real contra supuesto.
+  - En vivo, cada ejecución a mercado se anota con `ref_mid`, `vwap_fill`, `slip_real_bps` y `slip_assumed_bps`
+    (migración 11). `slippage_model: fixed | book` en `risk.yaml`.
+  - `GET /api/execution/report`.
+  - `scripts/measure_slippage.py`: muestreo real del libro con los montos del bot, más la regla de calibración (p75
+    con piso en el supuesto).
+  - La repetición usa la misma ventana de 120 velas que el camino en vivo.
+  - `docs/EJECUCION.md` y una tabla en el README.
+- **Resultado (medido):**
+  - El supuesto de 7 pb por lado es conservador para BTC, ETH y SOL. ADA queda por encima: p95 de 10.3 pb con la
+    entrada típica y 13 pb de media con la bolsa completa. Queda declarado.
+  - El p75 combinado es 3.4 pb, así que la configuración no cambia.
+- **Pruebas:** `tests/test_consistency.py` (prueba dorada, mutación del futuro, VWAP, anotación en vivo con
+  `fixed` y `book`, el backtest sin libro) y `test_api.py::test_execution_report_endpoint`.
+  `test_models_cannot_see_future` se reescribió para la ventana fija: ahora comprueba la longitud y el último cierre
+  visto en cada paso.
+- **Rúbrica:** criterio 5, Ejecución y Consistencia → nivel 4. Lista de la rúbrica: «Ninguna decisión usa la vela en
+  curso ni datos futuros».

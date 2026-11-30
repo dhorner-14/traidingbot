@@ -117,6 +117,12 @@ MIGRATIONS: list[tuple[int, list[str]]] = [
         """CREATE TRIGGER IF NOT EXISTS audit_log_no_delete BEFORE DELETE ON audit_log
              BEGIN SELECT RAISE(ABORT, 'audit_log es inmutable: no se permite DELETE'); END""",
     ]),
+    (11, [                             # WP-22: deslizamiento medido con el libro (solo Paper en vivo)
+        "ALTER TABLE orders ADD COLUMN ref_mid REAL",
+        "ALTER TABLE orders ADD COLUMN vwap_fill REAL",
+        "ALTER TABLE orders ADD COLUMN slip_real_bps REAL",
+        "ALTER TABLE orders ADD COLUMN slip_assumed_bps REAL",
+    ]),
     (9, [                              # WP-17: resultados del consejo (reales y en sombra) e historial de pesos
         """CREATE TABLE IF NOT EXISTS agent_outcomes (
              id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT, mode TEXT NOT NULL, symbol TEXT NOT NULL,

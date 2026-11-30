@@ -9,6 +9,9 @@ symbols: [BTCUSDT, ETHUSDT, SOLUSDT, ADAUSDT]
 #   personalizado   define maker_fee_rate y taker_fee_rate aquí
 cost_profile: academico
 spread_bps: 2                 # SUPUESTO: medio spread por lado en órdenes de mercado (se mide en el WP-22)
+# WP-22: fixed = deslizamiento fijo (backtest y repetición); book = en vivo, el costo de mercado sale del libro
+# público (VWAP vs precio medio). En vivo siempre se MIDE el deslizamiento real (orders.slip_real_bps).
+slippage_model: fixed
 slippage_bps: 5               # SUPUESTO académico de deslizamiento: 5 puntos base por ejecución de mercado
 max_position_fraction: 1.0    # fracción del efectivo de cada símbolo que puede entrar en una compra
 max_total_exposure: 0.90      # máximo del patrimonio total invertido en cripto

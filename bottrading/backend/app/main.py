@@ -355,6 +355,20 @@ def create_app(settings: Settings | None = None, agent: Agent | None = None, db:
         d["ordenes"] = db.paper_orders_for_decision(decision_id)
         return d
 
+    @app.get("/api/execution/report", dependencies=auth, responses=ERR_AUTH)
+    def execution_report(mode: str = "live"):
+        """Deslizamiento supuesto contra medido con el libro público (WP-22), por lado y total."""
+        from .slippage import summary
+        rows = [o for o in db.orders(check_mode(mode), None, 1_000_000) if o.get("slip_real_bps") is not None]
+        out = {"modo": mode, "modelo_deslizamiento": agent.risk.slippage_model,
+               "supuesto_bps": agent.risk.spread_bps + agent.risk.slippage_bps,
+               "medido_total": summary(o["slip_real_bps"] for o in rows)}
+        for side in ("buy", "sell"):
+            out[f"medido_{side}"] = summary(o["slip_real_bps"] for o in rows if o["side"] == side)
+        out["nota"] = ("Solo ejecuciones a mercado en vivo (Paper). Muestreo del libro con montos reales: "
+                       "scripts/measure_slippage.py → docs/evidencia/deslizamiento_libro.json.")
+        return out
+
     @app.get("/api/audit/verify", dependencies=auth, responses=ERR_AUTH, response_model=AuditVerifyOut)
     def audit_verify():
         """Recorre la cadena de hashes (WP-20): «ok» o el primer id roto."""

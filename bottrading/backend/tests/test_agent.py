@@ -251,16 +251,21 @@ def test_replay_runs_20_cycles_per_symbol_in_separate_mode(make_agent, db, risk)
 
 
 def test_models_cannot_see_future(make_agent):
-    """El pronóstico del paso k solo recibe cierres hasta la vela k."""
+    """El pronóstico del paso k solo recibe cierres hasta la vela k, con la MISMA ventana que el camino en vivo
+    (MIN_HISTORY velas; WP-22). Antes la repetición pasaba una ventana creciente."""
+    from app.agent import MIN_HISTORY
     seen = []
 
     class Spy(FakeModel):
         def predict(self, closes):
-            seen.append(len(closes))
+            seen.append((len(closes), closes[-1]))
             return 0.0
 
     a = make_agent()
     a.models = {s: Spy() for s in a.risk.symbols}
-    a.replay(steps=5, use_llm=False)
+    steps = 5
+    a.replay(steps=steps, use_llm=False)
+    cs = a.mexc.data[a.risk.symbols[0]][-(steps + MIN_HISTORY):]
     per_symbol = seen[::len(a.risk.symbols)]
-    assert per_symbol == sorted(per_symbol) and per_symbol[1] - per_symbol[0] == 1
+    assert [n for n, _ in per_symbol] == [MIN_HISTORY] * steps
+    assert [c for _, c in per_symbol] == [cs[len(cs) - steps + k].close for k in range(steps)]

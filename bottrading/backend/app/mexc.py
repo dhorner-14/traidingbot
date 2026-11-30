@@ -137,6 +137,13 @@ class MexcClient:
         validate_candles(closed, symbol)
         return closed[-limit:]
 
+    def depth(self, symbol: str, limit: int = 100) -> dict:
+        """Libro de órdenes público (`/api/v3/depth`, verificado: límite máx. efectivo 2000 niveles por lado)."""
+        data = self._get("/api/v3/depth", {"symbol": symbol, "limit": max(5, min(int(limit), 1000))})
+        if not isinstance(data, dict) or not data.get("bids") or not data.get("asks"):
+            raise InvalidCandleData(f"{symbol}: libro de órdenes vacío o con formato inesperado.")
+        return {"bids": data["bids"], "asks": data["asks"], "timestamp": data.get("timestamp")}
+
     def price(self, symbol: str) -> float:
         data = self._get("/api/v3/ticker/price", {"symbol": symbol})
         try:

@@ -25,6 +25,7 @@ IP y minuto). Todas las rutas validan parámetros y cuerpos con Pydantic (422). 
 | POST | `/api/replay/run` | clave | cuerpo `{steps 1–60, use_llm, reset, symbols}` | repetición histórica (modo `replay`) | 401, 422, 429, 503 |
 | GET | `/api/decisions` | clave | `mode`, `symbol`, `limit` 1–1000 | decisiones (más recientes primero) | 401, 422, 429 |
 | GET | `/api/decisions/{decision_id}` | clave | — | decisión + `agent_trace` + condiciones + prompts + órdenes | 401, 404, 429, 500 (JSON corrupto) |
+| GET | `/api/execution/report` | clave | `mode` | deslizamiento supuesto vs medido con el libro (n, media, p50, p75, p95 por lado) | 401, 422, 429 |
 | GET | `/api/audit/verify` | clave | — | `{ok, n, ultimo_hash}` o `{ok: false, primer_id_roto, motivo}` | 401, 429 |
 | GET | `/api/audit/export` | clave | `format=jsonl\|csv`, `from`, `to` | bitácora con el hash final | 401, 422, 429 |
 | GET | `/api/orders` | clave | `mode`, `symbol`, `limit` | ejecuciones Paper | 401, 422, 429 |
