@@ -52,14 +52,18 @@ class EntryPlan:
     invalidation_price: float
     invalidation_rule: str
     expires_at: int | None
+    sizing: dict | None = None    # método y detalle del tamaño (WP-5)
 
     def as_dict(self) -> dict:
         return asdict(self)
 
 
 def plan_entry(candles: list, ref_price: float, notional: float, cfg: StrategyConfig, rule: SymbolRule,
-               costs: CostModel, now_ms: int) -> tuple[EntryPlan | None, str]:
-    """Calcula la entrada candidata. Devuelve (plan, "") o (None, motivo del rechazo)."""
+               costs: CostModel, now_ms: int, size_fn=None) -> tuple[EntryPlan | None, str]:
+    """Calcula la entrada candidata. Devuelve (plan, "") o (None, motivo del rechazo).
+
+    `size_fn(entrada, sl, c) -> SizeResult` (WP-5) fija el monto a partir de la distancia al SL; sin él se usa
+    `notional` tal cual (posiciones heredadas)."""
     highs = [c.high for c in candles]
     lows = [c.low for c in candles]
     closes = [c.close for c in candles]
@@ -83,13 +87,19 @@ def plan_entry(candles: list, ref_price: float, notional: float, cfg: StrategyCo
     rr = ((tp - entry) - c * entry) / ((entry - sl) + c * entry)
     if rr < cfg.min_rr_net:
         return None, f"RR neto insuficiente ({rr:.2f} < {cfg.min_rr_net:g})"
+    sizing = None
+    if size_fn is not None:
+        res = size_fn(entry, sl, c)
+        if res.notional <= 0:
+            return None, f"tamaño: {res.reason}"
+        notional, sizing = res.notional, res.as_dict()
     if notional < rule.min_notional:
         return None, f"tamaño por debajo del mínimo ({notional:.2f} < {rule.min_notional:g})"
     risk_amount = notional * ((entry - sl) / entry + c)
     rule_text = (f"Entrada pendiente inválida si un cierre diario cae bajo {sl} (nivel del SL) antes de llenarse; "
                  f"posición abierta: se invalida al tocar el SL.")
     return EntryPlan(cfg.entry_order_type, entry, sl, tp, float(atr), rr, notional, risk_amount, sl, rule_text,
-                     expires), ""
+                     expires, sizing), ""
 
 
 # ------------------------------------------------------------------------------------------------ órdenes

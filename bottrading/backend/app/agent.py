@@ -7,6 +7,7 @@ Liquidar es una acción explícita aparte (`liquidate`).
 """
 from __future__ import annotations
 
+import json
 import threading
 import time
 from time import perf_counter
@@ -211,8 +212,10 @@ class Agent:
             risk_status, risk_reason = "rechazado", forced_reason
         plan = None
         if verdict.action == "comprar":
+            size_fn = self._sizer(mode, last.open_time, eq_mark, broker.cash,
+                                  self.risk.max_total_exposure * total_eq - expo, verdict.max_notional)
             plan, why = X.plan_entry(candles, exec_price, verdict.max_notional, self.strategy,
-                                     self.risk.symbol_rules[symbol], self.risk.costs(), now_ms)
+                                     self.risk.symbol_rules[symbol], self.risk.costs(), now_ms, size_fn=size_fn)
             if plan is None:
                 final_action, risk_status, risk_reason = "mantener", "rechazado", f"estrategia: {why}"
             else:
@@ -240,7 +243,9 @@ class Agent:
                         size_notional=plan.size_notional if plan else None,
                         risk_amount=plan.risk_amount if plan else None, rr_net=plan.rr_net if plan else None,
                         invalidation_rule=plan.invalidation_rule if plan else None,
-                        entry_order_type=plan.order_type if plan else None, exit_reason=exit_reason)
+                        entry_order_type=plan.order_type if plan else None, exit_reason=exit_reason,
+                        sizing_method=(plan.sizing or {}).get("method") if plan else None,
+                        sizing_detail=json.dumps(plan.sizing, ensure_ascii=False) if plan and plan.sizing else None)
         eq_row = dict(cash=broker.cash, qty=broker.qty, price=last.close, equity=new_sleeve["last_equity"])
         fill_rows = [self._fill_row(*f) for f in fills]
 
@@ -252,6 +257,15 @@ class Agent:
                                    orders=fill_rows, extra=persist_orders):
             return {"symbol": symbol, "skipped": "duplicado"}
         return {"symbol": symbol, **decision}
+
+    def _sizer(self, mode, before_open_time, equity, cash, exposure_room, approved_cap):
+        """Función de tamaño para esta vela. Solo usa operaciones cerradas ANTES de la vela que se decide."""
+        from .sizing import size_position
+        past = [o["pnl"] for o in self.db.orders(mode, None, 1_000_000)
+                if o["side"] == "sell" and o["status"] == "executed" and o.get("pnl") is not None
+                and (o.get("candle_time") or 0) < before_open_time]
+        cfg = self.risk.sizing_config()
+        return lambda entry, sl, c: size_position(cfg, equity, cash, entry, sl, c, past, exposure_room, approved_cap)
 
     @staticmethod
     def _fill_row(fill, order_id, reason, cash_after, qty_after) -> dict:

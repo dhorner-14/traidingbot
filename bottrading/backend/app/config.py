@@ -86,6 +86,11 @@ class RiskConfig:
     maker_fee_rate: float = 0.001
     taker_fee_rate: float = 0.001
     spread_bps: float = 0.0               # medio spread por lado
+    sizing: dict = field(default_factory=dict)   # WP-5: ver sizing.SizingConfig
+
+    def sizing_config(self):
+        from .sizing import SizingConfig
+        return SizingConfig(**(self.sizing or {}))
 
     @property
     def sleeve_capital(self) -> float:
@@ -116,6 +121,10 @@ class RiskConfig:
         for name in ("maker_fee_rate", "taker_fee_rate"):
             if getattr(self, name) >= 0.05:
                 raise ConfigError(f"risk.yaml: {name}={getattr(self, name)} parece un porcentaje; usa fracción (0.001 = 0.1 %).")
+        try:
+            self.sizing_config().validate()
+        except TypeError as exc:
+            raise ConfigError(f"risk.yaml: sección sizing inválida: {exc}") from exc
         if self.cost_profile not in COST_PROFILES and self.cost_profile != CUSTOM_PROFILE:
             raise ConfigError(f"risk.yaml: cost_profile {self.cost_profile!r} desconocido; "
                               f"opciones: {sorted(COST_PROFILES) + [CUSTOM_PROFILE]}.")

@@ -50,9 +50,9 @@ Periodo **VA**: 2024-12-26 a 2025-12-05 (345 velas diarias × 4 pares), fuente `
 
 | Perfil | Maker / taker | Costo ida y vuelta (mercado) | Modelo: rend. neto | Modelo: costos USDT | Operaciones | Acierto observado | Acierto de equilibrio | Comprar y mantener: rend. neto |
 |---|---|---|---|---|---|---|---|---|
-| `protocolo` | 0.00 % / 0.00 % | 0.140 % | -3.47 % | 231.28 | 14 | 42.9 % | 53.4 % | -24.39 % |
-| `academico` | 0.10 % / 0.10 % | 0.340 % | -4.10 % | 559.64 | 14 | 42.9 % | 55.4 % | -24.54 % |
-| `mexc_verificar` | 0.00 % / 0.05 % | 0.240 % | -3.79 % | 395.76 | 14 | 42.9 % | 54.4 % | -24.47 % |
+| `protocolo` | 0.00 % / 0.00 % | 0.140 % | -0.21 % | 63.89 | 33 | 51.5 % | 54.2 % | -24.39 % |
+| `academico` | 0.10 % / 0.10 % | 0.340 % | -0.38 % | 152.54 | 33 | 51.5 % | 56.2 % | -24.54 % |
+| `mexc_verificar` | 0.00 % / 0.05 % | 0.240 % | -0.29 % | 108.06 | 33 | 51.5 % | 55.2 % | -24.47 % |
 
 Spread (medio, por lado) y deslizamiento iguales en los tres perfiles: 2 pb y 5 pb.
 <!-- SENSIBILIDAD:FIN -->
