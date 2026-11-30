@@ -11,7 +11,8 @@ import threading
 import time
 from time import perf_counter
 
-from .config import RiskConfig
+from . import execution as X
+from .config import RiskConfig, StrategyConfig, load_strategy
 from .db import Database, now_iso
 from .errors import (InvalidCandleData, InvalidLLMResponse, MexcUnavailable, ModelContractError,
                      OllamaUnavailable, StaleDataError)
@@ -29,8 +30,9 @@ def candle_date(c) -> str:
 
 class Agent:
     def __init__(self, risk: RiskConfig, db: Database, mexc, llm, models: dict, poll_seconds=300.0, use_llm=True,
-                 clock=time.time):
+                 clock=time.time, strategy: StrategyConfig | None = None):
         self.risk, self.db, self.mexc, self.llm, self.models = risk, db, mexc, llm, models
+        self.strategy = strategy or load_strategy()
         self.poll_seconds, self.use_llm, self._clock = poll_seconds, use_llm, clock
         self._thread = None
         self._stop_evt = threading.Event()     # uno por hilo: al reiniciar se crea otro y el hilo viejo termina
@@ -105,6 +107,8 @@ class Agent:
         if s is None:
             cap = self.risk.sleeve_capital
             s = dict(cash=cap, qty=0.0, entry_cost=0.0, last_equity=cap, last_price=0.0)
+        for k in X.POSITION_FIELDS:
+            s.setdefault(k, None)
         return s
 
     def _portfolio(self, mode: str, symbol: str, eq_now: float, exposure_now: float):
@@ -124,20 +128,40 @@ class Agent:
 
     # ------------------------------------------------------------ una vela
     def process_candle(self, mode: str, symbol: str, candles: list, exec_price: float, now_ms: int, strategy="llm"):
+        """Una vela cerrada: (1) gestiona las órdenes abiertas con esa vela (SL, TP, entradas pendientes);
+        (2) decide; (3) planifica la entrada con SL/TP/tamaño/invalidación ANTES de crear la orden; (4) salidas por
+        señal contraria o tiempo. Todo se guarda en una sola transacción."""
         last = candles[-1]
         date = candle_date(last)
         if self.db.is_processed(mode, symbol, last.open_time):
             self.db.log_event("info", "agent", "duplicate", f"Vela {date} de {symbol} ya procesada ({mode}); se ignora", symbol)
             return {"symbol": symbol, "skipped": "duplicado"}
 
+        s = self.sleeve(mode, symbol)
+        pos = {k: s.get(k) for k in X.POSITION_FIELDS}
+        broker = self._broker(symbol, s)
+        orders = self.db.open_paper_orders(mode, symbol)
+        changed: dict = {}
+        fills: list = []
+
+        def merge(outcome):
+            changed.update(outcome.changed)
+            fills.extend(outcome.fills)
+            return outcome.exit_reason
+
+        if broker.qty > 0 and pos.get("sl_price") is None:
+            self._adopt_legacy_position(mode, symbol, candles, pos, broker, orders, changed, now_ms)
+        exit_reason = merge(X.on_bar(pos, orders, last, broker, self.strategy, now_ms))   # prioridades 2 y 3
+        has_pos = broker.qty > 0
+        pending_entry = any(o["kind"] == "entry" and o["status"] in ("pending", "partial") for o in orders)
+
         closes = [c.close for c in candles]
         forecast = self.models[symbol].predict(closes)
         delta = self.risk.symbol_rules[symbol].delta
         signal = "comprar" if forecast > delta else "salir_o_efectivo"
         ind = indicators(closes)
-        s = self.sleeve(mode, symbol)
-        has_pos = s["qty"] > 0
-        rule_action = ("comprar" if not has_pos else "mantener") if signal == "comprar" else ("vender" if has_pos else "mantener")
+        busy = has_pos or pending_entry
+        rule_action = ("comprar" if not busy else "mantener") if signal == "comprar" else ("vender" if has_pos else "mantener")
 
         llm_action = llm_reason = None
         latency = None
@@ -150,7 +174,8 @@ class Agent:
                 "accion_sugerida_por_modelo": rule_action,
                 "indicadores": {k: (None if v is None else round(v, 6)) for k, v in ind.items()},
                 "rendimientos_recientes": [round(float(x), 5) for x in returns(closes)[-5:]],
-                "posicion": {"abierta": has_pos, "cantidad": s["qty"], "efectivo": round(s["cash"], 2)},
+                "posicion": {"abierta": has_pos, "cantidad": broker.qty, "efectivo": round(broker.cash, 2),
+                             "entrada_pendiente": pending_entry},
                 "acciones_permitidas": ["comprar", "mantener", "vender"],
             }
             t0 = perf_counter()
@@ -162,43 +187,149 @@ class Agent:
                 llm_reason = forced_reason
                 self.db.log_event("warn", "llm", "invalid_json", str(exc), symbol)
             latency = (perf_counter() - t0) * 1000
+        if proposed == "comprar" and pending_entry:
+            proposed = "mantener"                      # ya hay una entrada pendiente de esta operación
 
-        eq_mark = s["cash"] + s["qty"] * last.close
-        # Pérdida de ESTA vela: contra el cierre anterior (no contra la última vela procesada, que tras días
-        # con el bot apagado convertiría una caída de varios días en una falsa "pérdida diaria").
+        # Pérdida de ESTA vela: contra el cierre anterior, con la posición que había al inicio de la vela.
         prev_close = candles[-2].close if len(candles) >= 2 else last.close
         eq_prev = s["cash"] + s["qty"] * prev_close
-        day_loss = max(0.0, (eq_prev - eq_mark) / eq_prev) if eq_prev > 0 else 0.0
-        total_eq, expo = self._portfolio(mode, symbol, eq_mark, s["qty"] * last.close)
+        eq_start_mark = s["cash"] + s["qty"] * last.close
+        day_loss = max(0.0, (eq_prev - eq_start_mark) / eq_prev) if eq_prev > 0 else 0.0
+        eq_mark = broker.equity(last.close)
+        total_eq, expo = self._portfolio(mode, symbol, eq_mark, broker.qty * last.close)
         ctx = RiskContext(symbol=symbol, action=proposed, running=(mode == "replay" or self.status == "running"),
                           halted=self.halted(mode), data_age_hours=(now_ms - last.close_time) / HOUR_MS,
-                          has_position=has_pos, cash=s["cash"], total_equity=total_eq, total_exposure=expo, day_loss=day_loss)
+                          has_position=has_pos, cash=broker.cash, total_equity=total_eq, total_exposure=expo,
+                          day_loss=day_loss)
         verdict = evaluate(self.risk, ctx)
         if verdict.trigger_halt:
             self.db.set_state(f"halted:{mode}", "1")
             self.db.log_event("error", "risk", "limit_reached", verdict.reason, symbol)
 
-        broker = self._broker(symbol, s)
-        order, final_action, risk_status, risk_reason = None, verdict.action, verdict.status, verdict.reason
+        final_action, risk_status, risk_reason = verdict.action, verdict.status, verdict.reason
         if forced_reason:
             risk_status, risk_reason = "rechazado", forced_reason
-        if verdict.action in ("comprar", "vender"):
-            fill = broker.buy(exec_price, verdict.max_notional) if verdict.action == "comprar" else broker.sell(exec_price)
-            order = fill.as_order(cash_after=broker.cash, qty_after=broker.qty)
-            if fill.status == "rejected":
-                final_action, risk_status, risk_reason = "mantener", "rechazado", f"simulador: {fill.reason}"
-                self.db.log_event("warn", "paper", "order_rejected", fill.reason, symbol)
+        plan = None
+        if verdict.action == "comprar":
+            plan, why = X.plan_entry(candles, exec_price, verdict.max_notional, self.strategy,
+                                     self.risk.symbol_rules[symbol], self.risk.costs(), now_ms)
+            if plan is None:
+                final_action, risk_status, risk_reason = "mantener", "rechazado", f"estrategia: {why}"
+            else:
+                ok, why = self._open_entry(mode, symbol, last, plan, exec_price, pos, broker, orders, changed, fills,
+                                           now_ms)
+                if not ok:
+                    final_action, risk_status, risk_reason = "mantener", "rechazado", f"simulador: {why}"
+                    self.db.log_event("warn", "paper", "order_rejected", why, symbol)
+        elif verdict.action == "vender" and has_pos:                  # prioridad 4: señal contraria
+            exit_reason = merge(X.exit_now(pos, orders, broker, exec_price, "senal_contraria", now_ms)) or exit_reason
+        if signal != "comprar" and pending_entry:
+            merge(X.cancel_pending_entries(orders, "señal contraria antes de llenarse", now_ms))
+        if broker.qty > 0 and X.time_exit_due(pos, now_ms, self.strategy):   # prioridad 5: tiempo máximo
+            exit_reason = merge(X.exit_now(pos, orders, broker, exec_price, "tiempo", now_ms)) or exit_reason
+            if final_action == "mantener":
+                final_action = "vender"
 
         new_sleeve = dict(cash=broker.cash, qty=broker.qty, entry_cost=broker.entry_cost,
-                          last_equity=broker.equity(last.close), last_price=last.close)
+                          last_equity=broker.equity(last.close), last_price=last.close, **pos)
         decision = dict(candle_date=date, price=last.close, forecast=forecast, delta=delta, signal=signal, strategy=strategy,
                         llm_action=llm_action, llm_reason=llm_reason, final_action=final_action, risk_status=risk_status,
                         risk_reason=risk_reason, latency_ms=latency, exec_price=exec_price,
-                        dist_sma20=ind["dist_sma20"], vol20=ind["vol20"])
+                        dist_sma20=ind["dist_sma20"], vol20=ind["vol20"],
+                        sl_price=plan.sl_price if plan else None, tp_price=plan.tp_price if plan else None,
+                        size_notional=plan.size_notional if plan else None,
+                        risk_amount=plan.risk_amount if plan else None, rr_net=plan.rr_net if plan else None,
+                        invalidation_rule=plan.invalidation_rule if plan else None,
+                        entry_order_type=plan.order_type if plan else None, exit_reason=exit_reason)
         eq_row = dict(cash=broker.cash, qty=broker.qty, price=last.close, equity=new_sleeve["last_equity"])
-        if not self.db.record_step(mode, symbol, last.open_time, decision, order, eq_row, new_sleeve):
+        fill_rows = [self._fill_row(*f) for f in fills]
+
+        def persist_orders(conn, decision_id):
+            for o in changed.values():
+                self.db.upsert_paper_order(conn, o, decision_id)
+
+        if not self.db.record_step(mode, symbol, last.open_time, decision, None, eq_row, new_sleeve,
+                                   orders=fill_rows, extra=persist_orders):
             return {"symbol": symbol, "skipped": "duplicado"}
         return {"symbol": symbol, **decision}
+
+    @staticmethod
+    def _fill_row(fill, order_id, reason, cash_after, qty_after) -> dict:
+        row = fill.as_order(cash_after=cash_after, qty_after=qty_after, paper_order_id=order_id)
+        row["reason"] = reason
+        return row
+
+    def _open_entry(self, mode, symbol, bar, plan, exec_price, pos, broker, orders, changed, fills, now_ms):
+        """Crea la orden de entrada a partir de un plan YA completo (SL, TP, tamaño, riesgo, invalidación)."""
+        eid = f"{mode}:{symbol}:{bar.open_time}:entry"
+        planned_qty = broker._floor_qty(plan.size_notional / plan.entry_price)
+        entry = X.new_order(mode, symbol, eid, "entry", plan.order_type, "buy", planned_qty, now_ms,
+                            limit_price=plan.entry_price if plan.order_type == "limit" else None,
+                            expires_at=plan.expires_at, oco_id=f"{mode}:{symbol}:{bar.open_time}:oco",
+                            invalidation_price=plan.invalidation_price, invalidation_rule=plan.invalidation_rule,
+                            sl_price=plan.sl_price, tp_price=plan.tp_price, atr=plan.atr)
+        if plan.order_type == "limit":                 # queda pendiente: se evalúa con las velas siguientes
+            changed[eid] = entry
+            return True, ""
+        cap = self.strategy.fill_participation * bar.volume
+        fill = broker.buy(exec_price, plan.size_notional, "market", max_qty=cap)
+        if fill.status != "executed":
+            entry.update(status="rejected", reason=fill.reason)
+            changed[eid] = entry
+            fills.append((fill, eid, fill.reason, broker.cash, broker.qty))     # el intento rechazado también se registra
+            return False, fill.reason
+        partial = fill.qty < planned_qty - broker.qty_step
+        entry.update(status="filled", filled_qty=fill.qty, avg_fill_price=fill.price,
+                     reason="parcial por participación; resto cancelado (orden de mercado)" if partial else "llenada")
+        changed[eid] = entry
+        X._open_position(pos, entry, now_ms)
+        pos["entry_price"] = fill.price
+        fills.append((fill, eid, "entrada", broker.cash, broker.qty))
+        for b in X.make_bracket(mode, symbol, eid, entry["oco_id"], broker.qty, plan.sl_price, plan.tp_price, now_ms):
+            orders.append(b)
+            changed[b["order_id"]] = b
+        return True, ""
+
+    def _adopt_legacy_position(self, mode, symbol, candles, pos, broker, orders, changed, now_ms):
+        """Posición abierta antes del WP-4 (sin SL/TP): se le crea un bracket con el ATR actual alrededor del precio
+        medio de entrada, para que ninguna posición quede sin protección. Queda registrado como evento."""
+        entry = broker.avg_entry_price or candles[-1].close
+        plan, why = X.plan_entry(candles, entry, broker.qty * entry, self.strategy, self.risk.symbol_rules[symbol],
+                                 self.risk.costs(), now_ms)
+        atr = X.atr_wilder([c.high for c in candles], [c.low for c in candles], [c.close for c in candles],
+                           self.strategy.atr_period)[-1]
+        tick = self.risk.symbol_rules[symbol].price_tick
+        sl = plan.sl_price if plan else X.round_down(entry - self.strategy.sl_atr_mult * atr, tick)
+        tp = plan.tp_price if plan else X.round_down(entry + self.strategy.tp_atr_mult * atr, tick)
+        pid = f"{mode}:{symbol}:legacy:{candles[-1].open_time}"
+        pos.update(sl_price=sl, tp_price=tp, entry_time=pos.get("entry_time") or now_ms, entry_atr=float(atr),
+                   oco_id=f"{pid}:oco", invalidation_price=sl, entry_price=entry)
+        for b in X.make_bracket(mode, symbol, pid, pos["oco_id"], broker.qty, sl, tp, now_ms):
+            orders.append(b)
+            changed[b["order_id"]] = b
+        self.db.log_event("warn", "paper", "legacy_position_protected",
+                          f"{symbol}: posición sin SL/TP (anterior al WP-4) protegida con SL {sl} y TP {tp}", symbol)
+
+    def manage_on_price(self, mode: str, symbol: str, price: float, now_ms: int) -> str | None:
+        """Revisión intermedia (cada 5 min en vivo): salidas por SL/TP con el precio del ticker."""
+        orders = self.db.open_paper_orders(mode, symbol)
+        if not orders:
+            return None
+        s = self.sleeve(mode, symbol)
+        pos = {k: s.get(k) for k in X.POSITION_FIELDS}
+        broker = self._broker(symbol, s)
+        out = X.on_price(pos, orders, price, broker, now_ms)
+        if not out.changed:
+            return None
+        ns = dict(cash=broker.cash, qty=broker.qty, entry_cost=broker.entry_cost, last_equity=s["last_equity"],
+                  last_price=s["last_price"], **pos)
+        eq = dict(cash=broker.cash, qty=broker.qty, price=price, equity=broker.equity(price))
+        self.db.record_order_changes(mode, symbol, list(out.changed.values()), [self._fill_row(*f) for f in out.fills],
+                                     ns, eq, now_ms)
+        msg = (f"{symbol}: salida por {out.exit_reason} a {out.fills[0][0].price:.6g}" if out.fills
+               else f"{symbol}: órdenes actualizadas")
+        self.db.log_event("info", "paper", out.exit_reason or "order_update", msg, symbol)
+        return out.exit_reason
 
     # -------------------------------------------------------------- ciclo vivo
     def run_live_cycle(self) -> dict:
@@ -214,8 +345,10 @@ class Agent:
                     if self.db.is_processed("live", symbol, last.open_time):
                         # Sin vela nueva no se decide nada, pero se actualiza el precio de mercado para mostrar
                         # el patrimonio al momento (solo visual: no cambia el riesgo ni las decisiones).
-                        self._set_mark("live", symbol, self.mexc.price(symbol))
-                        out[symbol] = {"skipped": "sin vela nueva"}
+                        px = self.mexc.price(symbol)
+                        self._set_mark("live", symbol, px)
+                        why = self.manage_on_price("live", symbol, px, int(self._clock() * 1000))
+                        out[symbol] = {"skipped": "sin vela nueva", **({"salida": why} if why else {})}
                         continue
                     now_ms = int(self._clock() * 1000)
                     age_h = (now_ms - last.close_time) / HOUR_MS
@@ -278,25 +411,31 @@ class Agent:
 
     # --------------------------------------------------------------- liquidar
     def liquidate(self, mode="live", prices: dict | None = None) -> list:
-        """Venta explícita de todas las posiciones Paper. Solo por acción del usuario (o cierre de una comparación)."""
+        """Venta explícita de todas las posiciones Paper y cancelación de sus órdenes abiertas.
+        Solo por acción del usuario (o cierre de una comparación)."""
         results = []
+        now_ms = int(self._clock() * 1000)
         for symbol in self.risk.symbols:
             s = self.sleeve(mode, symbol)
-            if s["qty"] <= 0:
+            orders = self.db.open_paper_orders(mode, symbol)
+            if s["qty"] <= 0 and not orders:
                 continue
-            price = (prices or {}).get(symbol) or self.mexc.price(symbol)
+            pos = {k: s.get(k) for k in X.POSITION_FIELDS}
             broker = self._broker(symbol, s)
-            fill = broker.sell(price)
+            price = (prices or {}).get(symbol) or self.mexc.price(symbol)
+            if s["qty"] > 0:
+                out = X.exit_now(pos, orders, broker, price, "liquidación manual", now_ms)
+            else:
+                out = X.cancel_pending_entries(orders, "liquidación manual", now_ms)
             ns = dict(cash=broker.cash, qty=broker.qty, entry_cost=broker.entry_cost,
-                      last_equity=broker.equity(price), last_price=price)
-            order = fill.as_order(cash_after=broker.cash, qty_after=broker.qty)
-            order["reason"] = "liquidación manual"
+                      last_equity=broker.equity(price), last_price=price, **pos)
             eq = dict(cash=broker.cash, qty=broker.qty, price=price, equity=ns["last_equity"])
-            self.db.record_manual_order(mode, symbol, order, eq, ns, int(self._clock() * 1000))
+            rows = [self._fill_row(*f) for f in out.fills]
+            self.db.record_order_changes(mode, symbol, list(out.changed.values()), rows, ns, eq, now_ms)
             if mode == "live":                         # el replay usa precios históricos, no de mercado
                 self._set_mark(mode, symbol, price)
-            self.db.log_event("info", "agent", "liquidate", f"{symbol}: posición liquidada a {fill.price:.4f}", symbol)
-            results.append({"symbol": symbol, "pnl": fill.pnl})
+            self.db.log_event("info", "agent", "liquidate", f"{symbol}: posición liquidada a {price:.6g}", symbol)
+            results.append({"symbol": symbol, "pnl": rows[0]["pnl"] if rows else None})
         return results
 
     # ----------------------------------------------------------- desempeño

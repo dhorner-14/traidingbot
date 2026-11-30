@@ -80,3 +80,26 @@ de la rúbrica sube.
   duración y sin recuperación, Sharpe sintético, muestra pequeña, endpoint con las mismas fórmulas que el backtest) y
   `test_api` (validación del endpoint y 401 sin clave).
 - **Rúbrica:** criterio 2, Métricas → nivel 4; Costos → nivel 4 (el equilibrio ya se publica en API y UI).
+
+## WP-4 · Salidas y motor de órdenes
+
+- **Qué cambió:** `config/strategy.yaml` (ATR, SL/TP, tiempo máximo, RR neto mínimo, tipo de orden, vencimiento,
+  participación) y `price_tick` por par en `risk.yaml` (de `quotePrecision` de MEXC). Nuevo `execution.py`: plan de
+  entrada con SL, TP, tamaño, riesgo en USDT, RR neto e invalidación calculados **antes** de crear la orden (rechazo
+  por RR neto < 1); bracket/OCO; SL gana si la vela toca ambos; hueco → llenado a la apertura; entradas límite con
+  vencimiento, invalidación y llenados parciales por participación en el volumen; salida por tiempo; prioridad de
+  salidas documentada. Tabla nueva `paper_orders` (órdenes de trabajo) y columnas nuevas en `sleeves`, `decisions` y
+  `orders` (migración 3). `PaperBroker` admite llenados parciales con precio medio y costo proporcional. El agente
+  gestiona las órdenes con cada vela cerrada (misma transacción que la decisión) y, en vivo, revisa SL/TP con el ticker
+  cada 5 minutos; la liquidación cancela los brackets. Las posiciones heredadas sin SL/TP reciben un bracket.
+  `docs/ESTRATEGIA.md` (reglas de ejecución y justificación del tipo de orden). La UI muestra el plan de cada entrada.
+- **Correcciones durante el WP:** una orden solo puede llenarse con una vela que cierra después de crearse (evita
+  llenados ficticios); un rechazo del simulador también queda en `orders`.
+- **Resultado (VA, regenerado por código):** con SL/TP el modelo sin LLM pasa de −6.0 % a −4.1 % (perfil
+  académico), y comprar y mantener queda en −24.5 %; el acierto (42.9 %) sigue por debajo del de equilibrio (55.4 %).
+- **Pruebas:** `tests/test_execution.py` (22): plan completo antes de entrar, tick, RR < 1, SL swing, SL tocado con
+  OCO, TP maker, ambos en la misma vela, hueco, ticker, tiempo, prioridad, límite llenado, vencido, invalidado,
+  parcial en dos velas, SL en la vela de entrada, cancelación, flujo con el agente (mercado y límite), liquidación,
+  posición heredada, orden creada después de la vela.
+- **Rúbrica:** criterio 2, Stop Loss y Take Profit → nivel 4; criterio 5, Salidas y Ejecución → nivel 4 (el
+  deslizamiento medido llega en el WP-22); Entry y Long avanzan (se completan con la tesis del WP-7).

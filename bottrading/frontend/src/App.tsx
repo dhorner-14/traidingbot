@@ -170,6 +170,14 @@ export default function App() {
                 {!d.llm_action && d.llm_reason && <> {d.llm_reason}.</>}
               </p>
               <p className={`risk ${d.risk_status}`}><b>Riesgo: {RISK_LABEL[d.risk_status]}.</b> {d.risk_reason}</p>
+              {d.sl_price != null && d.tp_price != null && (
+                <p className="plan">
+                  <b>Plan antes de entrar ({d.entry_order_type}):</b> SL {usd(d.sl_price)} · TP {usd(d.tp_price)} ·
+                  monto {usd(d.size_notional ?? 0)} USDT · riesgo {usd(d.risk_amount ?? 0)} USDT · RR neto {d.rr_net?.toFixed(2)}.
+                  {d.invalidation_rule ? ` ${d.invalidation_rule}` : ""}
+                </p>
+              )}
+              {d.exit_reason && <p className="plan"><b>Salida en esta vela:</b> {d.exit_reason.replace("_", " ")}.</p>}
             </section>
           ) : (
             <section className="decision"><h2>Sin decisiones todavía</h2><p className="why">Pulsa Iniciar para operar en vivo (una decisión por vela diaria cerrada) o “Repetir últimos 20 días” para ver el sistema funcionando con datos históricos.</p></section>

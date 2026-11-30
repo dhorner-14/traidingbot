@@ -23,7 +23,9 @@ def make_candles(n=90, start=100.0, seed=0, last_open=LAST_OPEN, drift=0.0):
     for i, c in enumerate(closes):
         o = c * (1 + rng.normal(0, 0.003))
         ot = last_open - (n - 1 - i) * DAY_MS
-        out.append(Candle(ot, o, max(o, c) * 1.01, min(o, c) * 0.99, float(c), 10.0, ot + DAY_MS - 1))
+        # Volumen realista (unidades base): con 10 unidades el límite de participación del 10 % (WP-4) haría
+        # que cualquier entrada fuera un llenado parcial diminuto.
+        out.append(Candle(ot, o, max(o, c) * 1.01, min(o, c) * 0.99, float(c), 1_000_000.0, ot + DAY_MS - 1))
     return out
 
 

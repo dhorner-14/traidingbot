@@ -55,22 +55,33 @@ class PaperBroker:
     def equity(self, price: float) -> float:
         return self.cash + self.qty * price
 
+    @property
+    def avg_entry_price(self) -> float | None:
+        """Precio medio de entrada por unidad, incluidas comisiones (costo de entrada / cantidad)."""
+        return self.entry_cost / self.qty if self.qty > 0 else None
+
     def _floor_qty(self, q: float) -> float:
         steps = math.floor(q / self.qty_step + 1e-9)
         decimals = max(0, -int(math.floor(math.log10(self.qty_step))))
         return round(steps * self.qty_step, decimals)
 
-    def buy(self, ref_price: float, max_notional: float, order_type: str = "market") -> Fill:
+    def buy(self, ref_price: float, max_notional: float, order_type: str = "market", *,
+            max_qty: float | None = None, allow_add: bool = False) -> Fill:
+        """Compra hasta `max_notional` (y, si se indica, hasta `max_qty` unidades: llenado parcial).
+        `allow_add=True` permite sumar a una posición existente (siguiente parte de una misma entrada)."""
         if not (math.isfinite(ref_price) and ref_price > 0):
             return Fill("buy", "rejected", "precio de referencia no válido", order_type=order_type)
-        if self.qty > 0:
+        if self.qty > 0 and not allow_add:
             return Fill("buy", "rejected", "ya hay posición abierta", order_type=order_type)
         if self.cash < self.min_notional:
             return Fill("buy", "rejected", f"saldo insuficiente ({self.cash:.2f} < mínimo {self.min_notional:g})",
                         order_type=order_type)
         budget = min(max_notional, self.cash)
         price = self.costs.exec_price("buy", ref_price, order_type)
-        qty = self._floor_qty(budget / (price * (1 + self.costs.fee_rate(order_type))))
+        qty = budget / (price * (1 + self.costs.fee_rate(order_type)))
+        if max_qty is not None:
+            qty = min(qty, max_qty)
+        qty = self._floor_qty(qty)
         ex = self.costs.execution("buy", ref_price, qty, order_type)
         if qty <= 0 or ex.notional < self.min_notional:
             return Fill("buy", "rejected", f"tamaño mínimo no alcanzado (monto {ex.notional:.2f} < {self.min_notional:g})",
@@ -79,20 +90,28 @@ class PaperBroker:
         if cost > self.cash + 1e-9:
             return Fill("buy", "rejected", "saldo insuficiente para cubrir monto y costos", order_type=order_type)
         self.cash -= cost
-        self.qty, self.entry_cost = qty, cost
+        self.qty = self._floor_qty(self.qty + qty) if self.qty > 0 else qty
+        self.entry_cost += cost
         return Fill("buy", "executed", "ok", qty, ex.price, ex.notional, ex.fee, None, order_type, ex.fee_type,
                     ex.spread_cost, ex.slippage_cost)
 
-    def sell(self, ref_price: float, order_type: str = "market") -> Fill:
+    def sell(self, ref_price: float, order_type: str = "market", qty: float | None = None) -> Fill:
+        """Vende toda la posición o `qty` unidades (parcial). El costo de entrada se reparte proporcionalmente."""
         if not (math.isfinite(ref_price) and ref_price > 0):
             return Fill("sell", "rejected", "precio de referencia no válido", order_type=order_type)
         if self.qty <= 0:
             return Fill("sell", "rejected", "no hay posición que vender (sin ventas en corto)", order_type=order_type)
-        ex = self.costs.execution("sell", ref_price, self.qty, order_type)
+        qty = self.qty if qty is None or qty >= self.qty - 1e-12 else self._floor_qty(qty)
+        if qty <= 0:
+            return Fill("sell", "rejected", "cantidad a vender no válida", order_type=order_type)
+        ex = self.costs.execution("sell", ref_price, qty, order_type)
         proceeds = ex.notional - ex.fee
-        pnl = proceeds - self.entry_cost
-        qty = self.qty
+        cost_part = self.entry_cost * (qty / self.qty)
+        pnl = proceeds - cost_part
         self.cash += proceeds
-        self.qty, self.entry_cost = 0.0, 0.0
+        if qty >= self.qty - 1e-12:
+            self.qty, self.entry_cost = 0.0, 0.0
+        else:
+            self.qty, self.entry_cost = self._floor_qty(self.qty - qty), self.entry_cost - cost_part
         return Fill("sell", "executed", "ok", qty, ex.price, ex.notional, ex.fee, pnl, order_type, ex.fee_type,
                     ex.spread_cost, ex.slippage_cost)
