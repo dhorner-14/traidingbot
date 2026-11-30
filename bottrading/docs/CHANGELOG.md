@@ -490,3 +490,18 @@ de la rúbrica sube.
 - **Rúbrica:** criterio 1, Persistencia y trazabilidad → nivel 4. Lista de la rúbrica: «Cada decisión se puede
   reconstruir desde la bitácora».
 
+## WP-21 · Documentación de API y diagramas de arquitectura
+
+- **Qué cambió:**
+  - `docs/API.md` incluye:
+    - la tabla de las 23 rutas REST más `/ws`, con método, autenticación, cuerpo, respuesta y errores;
+    - los reintentos y errores de MEXC, Ollama, autenticación y datos;
+    - la validación de órdenes: no hay endpoint, y cada capa tiene sus pruebas.
+  - Los endpoints declaran `responses` (401, 422, 429 y, donde aplica, 503) con el modelo `ErrorOut`. Tienen
+    `response_model` `/api/health`, `/api/audit/verify` y `/api/llm/health`.
+  - `docs/ARQUITECTURA.md` tiene tres diagramas Mermaid: componentes con flujos REST y WebSocket, flujo de decisión
+    (entregable nº 2) y secuencia. El README los enlaza.
+- **Pruebas:** `tests/test_api_docs.py` cubre:
+  - La tabla coincide con `app.openapi()` más las rutas WebSocket, y falla si falta o sobra una ruta.
+  - Toda ruta autenticada declara sus errores.
+- **Rúbrica:** criterio 1, Arquitectura y BackEnd/API → nivel 4.

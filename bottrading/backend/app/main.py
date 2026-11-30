@@ -63,6 +63,44 @@ class ChatBody(BaseModel):
     messages: list[ChatMessage] = Field(min_length=1, max_length=10)
 
 
+class ErrorOut(BaseModel):
+    detail: str = Field(description="Mensaje en español que explica qué pasó y cómo resolverlo")
+
+
+class HealthOut(BaseModel):
+    ok: bool
+    status: str
+    trading_mode: Literal["paper"]
+
+
+class AuditVerifyOut(BaseModel):
+    ok: bool
+    n: int
+    ultimo_hash: str | None = None
+    primer_id_roto: int | None = None
+    motivo: str | None = None
+
+
+class LlmHealthOut(BaseModel):
+    disponible: bool
+    url: str | None = None
+    modelo: str | None = None
+    modelo_descargado: bool | None = None
+    latencia_ms: float | None = None
+    error: str | None = None
+    failure_mode: str | None = None
+    fallback_policy: str | None = None
+    timeout_s: float | None = None
+    deadline_s: float | None = None
+    url_local_o_privada: bool | None = None
+
+
+# Errores documentados en OpenAPI (docs/API.md, «Reintentos y errores»)
+ERR_AUTH = {401: {"model": ErrorOut, "description": "Falta X-API-Key o es incorrecta"},
+            429: {"model": ErrorOut, "description": "Demasiados intentos fallidos de autenticación (por IP y minuto)"},
+            422: {"description": "Parámetros o cuerpo inválidos (validación Pydantic)"}}
+ERR_DEP = {**ERR_AUTH, 503: {"model": ErrorOut, "description": "MEXC u Ollama no disponibles (tras sus reintentos)"}}
+
 CHART_INTERVALS = ("1d",)            # el WP-24 agrega 4h, 60m y 15m
 
 
@@ -216,11 +254,11 @@ def create_app(settings: Settings | None = None, agent: Agent | None = None, db:
         finally:
             hub.unsubscribe(q)
 
-    @app.get("/api/health")
+    @app.get("/api/health", response_model=HealthOut)
     def health():
         return {"ok": True, "status": agent.status, "trading_mode": settings.trading_mode}
 
-    @app.get("/api/status", dependencies=auth)
+    @app.get("/api/status", dependencies=auth, responses=ERR_AUTH)
     def status(mode: str = "live"):
         snap = agent.snapshot(check_mode(mode))
         snap["trading_mode"] = settings.trading_mode
@@ -229,33 +267,33 @@ def create_app(settings: Settings | None = None, agent: Agent | None = None, db:
         snap["llm"] = {"model": settings.ollama_model, "url": settings.ollama_url}
         return snap
 
-    @app.post("/api/start", dependencies=auth)
+    @app.post("/api/start", dependencies=auth, responses=ERR_DEP)
     def start():
         agent.start()
         return {"status": agent.status}
 
-    @app.post("/api/pause", dependencies=auth)
+    @app.post("/api/pause", dependencies=auth, responses=ERR_AUTH)
     def pause():
         agent.pause("pausa manual")
         return {"status": agent.status}
 
-    @app.post("/api/stop", dependencies=auth)
+    @app.post("/api/stop", dependencies=auth, responses=ERR_AUTH)
     def stop():
         agent.stop()
         return {"status": agent.status, "nota": "Detener NO liquida posiciones; usa /api/liquidate si quieres cerrarlas."}
 
-    @app.post("/api/kill", dependencies=auth)
+    @app.post("/api/kill", dependencies=auth, responses=ERR_AUTH)
     def kill(mode: str = "live", body: KillBody | None = None):
         """Bloquea todas las entradas y cancela las pendientes; los SL/TP protectores siguen activos."""
         return agent.kill(check_mode(mode), (body or KillBody()).reason)
 
-    @app.post("/api/rearm", dependencies=auth)
+    @app.post("/api/rearm", dependencies=auth, responses=ERR_AUTH)
     def rearm(body: RearmBody, mode: str = "live"):
         if body.confirm != "REARMAR":
             raise HTTPException(422, 'Para rearmar envía {"confirm": "REARMAR"}: es una acción explícita.')
         return agent.rearm(check_mode(mode))
 
-    @app.get("/api/candles", dependencies=auth)
+    @app.get("/api/candles", dependencies=auth, responses=ERR_DEP)
     def candles(symbol: str, interval: str = "1d", limit: int = Query(200, ge=30, le=500), mode: str = "live"):
         """Velas cerradas + indicadores + marcadores de operaciones + niveles SL/TP (WP-18). Solo lectura."""
         from .chart import chart_payload
@@ -271,24 +309,24 @@ def create_app(settings: Settings | None = None, agent: Agent | None = None, db:
         return chart_payload(symbol, interval, cs, db.orders(mode, symbol, 100000), db.get_sleeve(mode, symbol),
                              db.open_paper_orders(mode, symbol))
 
-    @app.get("/api/risk/status", dependencies=auth)
+    @app.get("/api/risk/status", dependencies=auth, responses=ERR_AUTH)
     def risk_status(mode: str = "live"):
         return agent.risk_status(check_mode(mode))
 
-    @app.post("/api/liquidate", dependencies=auth)
+    @app.post("/api/liquidate", dependencies=auth, responses=ERR_DEP)
     def liquidate(mode: str = "live"):
         try:
             return {"liquidadas": agent.liquidate(check_mode(mode))}
         except (MexcUnavailable, InvalidCandleData) as exc:
             raise HTTPException(503, str(exc))
 
-    @app.post("/api/cycle/run", dependencies=auth)
+    @app.post("/api/cycle/run", dependencies=auth, responses=ERR_DEP)
     def run_cycle():
         if agent.status != "running":
             raise HTTPException(409, f"El agente está en '{agent.status}'. Pulsa Iniciar antes de ejecutar un ciclo.")
         return agent.run_live_cycle()
 
-    @app.post("/api/replay/run", dependencies=auth)
+    @app.post("/api/replay/run", dependencies=auth, responses=ERR_DEP)
     def replay(body: ReplayBody):
         bad = [s for s in (body.symbols or []) if s not in agent.risk.symbols]
         if bad:
@@ -298,11 +336,11 @@ def create_app(settings: Settings | None = None, agent: Agent | None = None, db:
         except (MexcUnavailable, InvalidCandleData) as exc:
             raise HTTPException(503, str(exc))
 
-    @app.get("/api/decisions", dependencies=auth)
+    @app.get("/api/decisions", dependencies=auth, responses=ERR_AUTH)
     def decisions(mode: str = "live", symbol: str | None = None, limit: int = Query(100, ge=1, le=1000)):
         return db.decisions(check_mode(mode), symbol, limit)
 
-    @app.get("/api/decisions/{decision_id}", dependencies=auth)
+    @app.get("/api/decisions/{decision_id}", dependencies=auth, responses=ERR_AUTH)
     def decision_detail(decision_id: int):
         """Decisión completa (WP-16): fila, traza por agente, condiciones, prompts y órdenes creadas en esa vela."""
         d = db.decision(decision_id)
@@ -317,12 +355,12 @@ def create_app(settings: Settings | None = None, agent: Agent | None = None, db:
         d["ordenes"] = db.paper_orders_for_decision(decision_id)
         return d
 
-    @app.get("/api/audit/verify", dependencies=auth)
+    @app.get("/api/audit/verify", dependencies=auth, responses=ERR_AUTH, response_model=AuditVerifyOut)
     def audit_verify():
         """Recorre la cadena de hashes (WP-20): «ok» o el primer id roto."""
         return db.verify_audit()
 
-    @app.get("/api/audit/export", dependencies=auth)
+    @app.get("/api/audit/export", dependencies=auth, responses=ERR_AUTH)
     def audit_export(format: str = Query("jsonl", pattern="^(jsonl|csv)$"), from_id: int | None = Query(None, alias="from"),
                      to_id: int | None = Query(None, alias="to")):
         """Exporta la bitácora (jsonl o csv). Incluye el hash final para verificar la copia."""
@@ -348,25 +386,25 @@ def create_app(settings: Settings | None = None, agent: Agent | None = None, db:
         return PlainTextResponse(buf.getvalue(), media_type="text/csv",
                                  headers={"Content-Disposition": "attachment; filename=bitacora.csv"})
 
-    @app.get("/api/orders", dependencies=auth)
+    @app.get("/api/orders", dependencies=auth, responses=ERR_AUTH)
     def orders(mode: str = "live", symbol: str | None = None, limit: int = Query(100, ge=1, le=1000)):
         return db.orders(check_mode(mode), symbol, limit)
 
-    @app.get("/api/equity", dependencies=auth)
+    @app.get("/api/equity", dependencies=auth, responses=ERR_AUTH)
     def equity(mode: str = "live", symbol: str | None = None, limit: int = Query(500, ge=1, le=5000)):
         return db.equity_series(check_mode(mode), symbol, limit)
 
-    @app.get("/api/metrics", dependencies=auth)
+    @app.get("/api/metrics", dependencies=auth, responses=ERR_AUTH)
     def metrics_endpoint(mode: str = "live", symbol: str | None = None):
         if symbol is not None and symbol not in agent.risk.symbols:
             raise HTTPException(422, f"Símbolo no permitido: {symbol}.")
         return agent.performance(check_mode(mode), symbol)
 
-    @app.get("/api/events", dependencies=auth)
+    @app.get("/api/events", dependencies=auth, responses=ERR_AUTH)
     def events(limit: int = Query(100, ge=1, le=1000)):
         return db.events(limit)
 
-    @app.put("/api/config/risk", dependencies=auth)
+    @app.put("/api/config/risk", dependencies=auth, responses=ERR_AUTH)
     def update_risk(body: RiskUpdate):
         changes = body.model_dump(exclude_none=True)
         applied = dict(changes)
@@ -386,7 +424,7 @@ def create_app(settings: Settings | None = None, agent: Agent | None = None, db:
         db.log_event("info", "audit", "risk_config_changed", f"{old} → {changes}")
         return {"actualizado": changes}
 
-    @app.get("/api/llm/health", dependencies=auth)
+    @app.get("/api/llm/health", dependencies=auth, responses=ERR_AUTH, response_model=LlmHealthOut)
     def llm_health():
         """Salud de Ollama (WP-15) y modo de falla configurado. No expone datos del bot."""
         h = agent.llm.health() if hasattr(agent.llm, "health") else {"disponible": False, "error": "sin cliente"}
@@ -396,7 +434,7 @@ def create_app(settings: Settings | None = None, agent: Agent | None = None, db:
                   "url_local_o_privada": is_local_or_private(settings.ollama_url)})
         return h
 
-    @app.post("/api/llm/chat", dependencies=auth)
+    @app.post("/api/llm/chat", dependencies=auth, responses=ERR_DEP)
     def llm_chat(body: ChatBody):
         """Proxy autenticado hacia Ollama local, DESHABILITADO por defecto (LLM_PROXY_ENABLED=1 para activarlo).
 

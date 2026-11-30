@@ -6,9 +6,11 @@ Proyecto final de *Deep Learning para Finanzas*. Un agente que **observa** velas
 
 ## Arquitectura
 
+Diagramas Mermaid de componentes (REST + WebSocket), flujo de decisión y secuencia: **[docs/ARQUITECTURA.md](docs/ARQUITECTURA.md)**. Rutas, errores y reintentos: **[docs/API.md](docs/API.md)**.
+
 ```
 React + TS (Vite)  →  FastAPI (X-API-Key)  →  Modelo + scaler (models/<SIMBOLO>/)
-                                           →  Ollama local (propone JSON validado)
+                                           →  Ollama local (solo confirma o veta entradas)
                                            →  Riesgo (reglas fijas en config/risk.yaml)
                                            →  Paper (saldo, costos, precisión, deslizamiento)
                                            →  SQLite (velas procesadas, decisiones, órdenes, patrimonio, eventos)
