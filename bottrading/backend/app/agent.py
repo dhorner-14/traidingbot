@@ -37,12 +37,16 @@ class Agent:
     def __init__(self, risk: RiskConfig, db: Database, mexc, llm, models: dict, poll_seconds=300.0, use_llm=True,
                  clock=time.time, strategy: StrategyConfig | None = None, council=None):
         self.risk, self.db, self.mexc, self.llm, self.models = risk, db, mexc, llm, models
+        self.strategy = strategy or load_strategy()
         if council is None and llm is not None:        # sin fuente de sentimiento: ese agente se abstiene
             from .config import load_council
             from .council import Council
             council = Council(llm, load_council())
         self.council = council
-        self.strategy = strategy or load_strategy()
+        self.learner = None
+        if council is not None:                        # WP-17: pesos auditados contra resultados reales y en sombra
+            from .council.learning import WeightLearner
+            self.learner = WeightLearner(db, council.cfg.weights, self.strategy, risk)
         self.poll_seconds, self.use_llm, self._clock = poll_seconds, use_llm, clock
         self._thread = None
         self._stop_evt = threading.Event()     # uno por hilo: al reiniciar se crea otro y el hilo viejo termina
@@ -364,7 +368,8 @@ class Agent:
                                             plan, total_eq, expo, port)
                 t0 = perf_counter()
                 try:
-                    council_out = self.council.decide(views, forecast if is_prob else None, delta if is_prob else None)
+                    council_out = self.council.decide(views, forecast if is_prob else None, delta if is_prob else None,
+                                                      weights=self.learner.current(mode) if self.learner else None)
                     decision_source = "consejo"
                     prompt_refs = council_out["prompts"]
                     coord = council_out["coordinacion"]
@@ -437,15 +442,25 @@ class Agent:
         eq_row = dict(cash=broker.cash, qty=broker.qty, price=last.close, equity=new_sleeve["last_equity"])
         fill_rows = [self._fill_row(*f) for f in fills]
 
+        opened = any(f[2] == "entrada" for f in fills) or any(o["kind"] == "entry" for o in changed.values()
+                                                               if o.get("created_at") == now_ms)
+
         def persist_orders(conn, decision_id):
             for o in changed.values():
                 self.db.upsert_paper_order(conn, o, decision_id)
+            if council_out is not None and plan is not None and self.learner is not None:
+                self.learner.record(conn, mode, symbol, decision_id, last.open_time, now_ms, council_out["votos"],
+                                    council_out["confirma"] and opened, plan)
 
         if not self.db.record_step(mode, symbol, last.open_time, decision, None, eq_row, new_sleeve,
                                    orders=fill_rows, extra=persist_orders):
             return {"symbol": symbol, "skipped": "duplicado"}
         self._update_streak(mode, [r["pnl"] for r in fill_rows if r["side"] == "sell" and r["status"] == "executed"
                                    and r.get("pnl") is not None], symbol)
+        if self.learner is not None:                    # resolver resultados pendientes de este par (WP-17)
+            closed = [r["pnl"] for r in fill_rows if r["side"] == "sell" and r["status"] == "executed"
+                      and r.get("pnl") is not None and (r.get("qty_after") or 0) <= 0]
+            self.learner.resolve(mode, symbol, candles, closed)
         if llm_failure is not None:                     # la vela (y sus salidas) ya quedó guardada
             raise llm_failure
         return {"symbol": symbol, **decision}

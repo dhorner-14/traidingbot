@@ -154,3 +154,35 @@ Cada decisión guarda `agent_trace` (JSON, migración 8), con tres partes:
 `GET /api/decisions/{id}` devuelve la fila con la traza, las condiciones, los prompts y las órdenes creadas en esa
 vela. La UI la muestra en el panel **«¿Cómo se decidió?»** (tabla de agentes + recorrido del pipeline). La bitácora
 encadenada del WP-20 la incluye.
+
+## Aprendizaje de pesos auditado (WP-17)
+
+El código está en `app/council/weights.py` (la regla) y `app/council/learning.py` (registro y resolución). Las tablas
+son `agent_outcomes` y `agent_weights` (migración 9).
+
+1. **Registro:** cada entrada candidata consultada al consejo queda en `agent_outcomes` con sus votos, en la misma
+   transacción que la decisión.
+2. **Resolución:**
+   - si se confirmó y se ejecutó, con el **PnL real** al cerrarse la posición;
+   - si se vetó (o no se ejecutó), **en sombra**: se simulan el SL y el TP de su plan con las velas siguientes y el
+     mismo motor de órdenes (`execution.on_bar`), hasta tocar uno o cumplir los 10 días.
+3. **Recompensa:**
+   - r_i = +c_i si el voto acertó (confirmó y ganó, o vetó y habría perdido);
+   - r_i = −c_i si falló;
+   - r_i = 0 si se abstuvo.
+4. **Actualización:** `w_i ← w_i · exp(η · r_i)` con η = 0.1, y luego proyección euclidiana sobre {Σ w = 1,
+   0.10 ≤ w ≤ 0.60} (`weights.project`). Es determinista.
+5. **Mínimo de 20 resultados:** no se actualiza nada hasta tener 20 resultados resueltos. En ese momento se aplican
+   en orden las recompensas acumuladas, y después una por cada resultado nuevo. Cada actualización queda en
+   `agent_weights` (historial) y en el evento `weights_updated` (bitácora del WP-20).
+6. **Sin mirar el resultado:** cada decisión usa los pesos vigentes **antes** de ella (quedan en su `agent_trace`).
+   Los pesos **nunca** modifican límites de riesgo.
+
+`scripts/audit_weights.py` abre la base en solo lectura y calcula, por agente:
+
+- votos y acierto;
+- recompensa media;
+- rendimiento medio de las entradas que confirmó frente a las que vetó.
+
+Además dibuja la evolución de los pesos. **Estado actual:** 0 resultados resueltos en el modo en vivo
+(`docs/evidencia/auditoria_pesos_live.json`): los pesos siguen parejos hasta acumular 20.

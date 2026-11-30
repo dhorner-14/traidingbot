@@ -37,11 +37,11 @@ class Council:
         clock = getattr(self.llm, "_clock", None)
         return clock() + remaining if callable(clock) else None
 
-    def decide(self, views: dict, p_model: float | None, p_min: float | None) -> dict:
+    def decide(self, views: dict, p_model: float | None, p_min: float | None, weights: dict | None = None) -> dict:
         """Devuelve {'confirma', 'votos', 'coordinacion', 'prompts', 'latencia_ms'}. Propaga los fallos del LLM
         (OllamaUnavailable, LLMDeadlineExceeded, InvalidLLMResponse) para que el agente aplique el respaldo."""
         start = self._clock()
-        weights = self.weights_fn()                  # vigentes ANTES de la decisión (WP-17)
+        weights = dict(weights) if weights is not None else self.weights_fn()   # vigentes ANTES de decidir (WP-17)
         votes, trace, refs = [], [], []
         for agent in self.cfg.agents:
             if agent == "sentimiento":
