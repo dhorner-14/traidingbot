@@ -74,3 +74,55 @@ primeras filas sin historia suficiente (SOL al inicio de TR) se descartan como �
 - **Escalador por pliegue:** `dataset.fit_scaler_in_fold` ajusta el `StandardScaler` solo con el entrenamiento de cada
   pliegue (prueba `test_scaler_is_refit_per_fold_with_train_only`; demostración en la sección 6 del notebook). Para el
   modelo final, el escalador se ajusta solo con TR (sin purga).
+
+## Pre-registro (WP-11A) — escrito el 2026-11-29, antes de entrenar o evaluar cualquier modelo nuevo
+
+Este apartado se commitea **solo**, antes de las corridas del WP-11A (líneas base), del WP-9 (modelos) y del WP-10
+(calibración). No se modifica después: cualquier cambio posterior se agrega como «enmienda» con fecha y motivo, y no
+puede apoyarse en resultados de TE.
+
+**Qué ya se vio antes de esta fecha (transparencia):** el modelo del protocolo (regresión lineal sobre 20 rezagos)
+se evaluó en VA en los WP-1 a WP-7 (último: −0.72 % con 4 operaciones; comprar y mantener −24.5 %). No es un
+candidato del WP-9 (los candidatos usan la etiqueta `tp_antes_que_sl`). TE se tocó una vez por error y se descartó
+(`docs/REGISTRO_TE.md`).
+
+1. **Línea base principal:** **comprar y mantener** (decisión del usuario): 100 % del capital de cada bolsa comprado a
+   la apertura del primer día del periodo y vendido al último cierre, con los mismos costos. Líneas base
+   secundarias: **azar** y **cruce de medias SMA10/SMA30**.
+2. **Métricas:** rendimiento neto de costos sobre el capital inicial (perfil `academico`, 0.10 % por lado más spread y
+   deslizamiento) y Sharpe de los rendimientos diarios del patrimonio total (anualizado con √365). Secundarias:
+   drawdown máximo, operaciones, acierto con IC de Wilson, profit factor, exposición. Los perfiles `protocolo` y
+   `mexc_verificar` se reportan como sensibilidad y **no** se usan para elegir nada.
+3. **Periodos:** selección con VA (2024-12-26 a 2025-12-05) y con las pruebas de los 4 pliegues de TR
+   (`outputs/pliegues.csv`); TE (2025-12-06 a 2026-11-16) una sola vez al final, con todo congelado (WP-11B).
+4. **Criterio de éxito** (se evalúa en TE y se reporta también en VA y en los pliegues). El modelo «supera a la línea
+   base» solo si se cumplen las tres condiciones:
+   a. rendimiento neto y Sharpe mayores que comprar y mantener, con *block bootstrap* (bloques de 10 días, 10 000
+      remuestreos) del rendimiento diario excedente: IC 95 % por encima de 0 y p < 0.05;
+   b. percentil ≥ 95 frente al azar (p-valor empírico `(1 + #{azar ≥ modelo}) / (1 + N)` < 0.05);
+   c. rendimiento neto > 0. En un periodo bajista, quedarse en efectivo le gana a comprar y mantener sin que eso sea
+      rentabilidad; por eso (c) es obligatoria.
+   Si no se cumplen, el informe lo dice con las cifras.
+5. **Azar:** Monte Carlo de 1 000 corridas (semilla 42). En cada una y por par se abren las mismas N operaciones que
+   abrió el modelo, en días elegidos al azar sin solaparse, con las duraciones y los montos de las operaciones reales
+   del modelo (permutados), compra a la apertura y venta a la apertura del día de salida, con los mismos costos.
+6. **Cruce de medias:** señal de compra si SMA10 > SMA30 al cierre y de venta si SMA10 ≤ SMA30. Corre en el **mismo
+   `Agent`** (motor de órdenes, SL/TP, tamaño y riesgo) que el modelo, con los filtros de tendencia del WP-7 apagados
+   (el cruce ya es una regla de tendencia).
+7. **Regla de selección de modelo (WP-9):** candidatos en orden de complejidad: tasa base < regresión logística L2 <
+   `HistGradientBoostingClassifier` < MLP < LSTM. Misma etiqueta, mismas variables y mismos pliegues para todos.
+   a. Se calcula el Brier medio en las 4 pruebas de pliegue y en VA, con su error estándar entre pliegues.
+   b. Son elegibles los modelos cuyo Brier en VA sea menor que el de la tasa base. Si ninguno lo es, se declara que
+      no hay señal predictiva y se reporta así.
+   c. Entre los elegibles se elige el **más simple** cuyo Brier medio quede dentro de 1 error estándar del mejor **y**
+      cuyo PnL neto en VA (backtest con costos, mismo `p_min`) quede dentro de 1 error estándar del mejor (error
+      estándar del PnL: bootstrap de bloques de 10 días).
+   d. La MLP y la LSTM se entrenan en Colab T4 con 3 semillas; cuenta la media de las 3.
+8. **Umbrales:** `p_min` se elige en VA entre {0.20, 0.25, 0.30, 0.35, 0.40} (WP-10) maximizando el Sharpe neto.
+   Los parámetros de la estrategia (`sl/tp` en {1.5/3, 2/4, 1/2} ATR, filtros del WP-7 sí/no, entrada a mercado o
+   límite) se quedan en sus valores de partida, salvo que una alternativa gane en Sharpe neto en VA **y** en al
+   menos 3 de los 4 pliegues. Se eligen una vez y se congelan en `config/strategy.yaml` con la tabla de respaldo.
+9. **Regla de reentrenamiento (WP-11B):** estado `degradado` si el Brier móvil de 60 días supera 1.25 veces el de VA
+   durante 2 semanas seguidas, o si el PSI frente a TR supera 0.25 en 2 o más variables. Entonces se reentrena con el
+   mismo walk-forward, se crea una versión nueva y se corre 30 días en sombra (Paper, sin reemplazar la versión
+   activa) antes de activarla.
