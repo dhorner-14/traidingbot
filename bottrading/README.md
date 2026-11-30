@@ -70,7 +70,7 @@ Escribe la API key en la pantalla de entrada (queda solo en memoria; nunca en va
 - **Ejecución:** la señal emitida al cierre de *t* se ejecuta al precio de mercado actual (≈ apertura de *t+1*) más el deslizamiento supuesto. En la repetición histórica se usa la apertura real de *t+1*.
 - **Repetición (replay):** *Repetir últimos 20 días* corre el mismo ciclo sobre velas históricas, en un modo separado (`mode='replay'`) y marcado como tal; sirve para demostrar ≥20 ciclos sin esperar 20 días.
 - **Detener ≠ liquidar:** *Detener* bloquea órdenes nuevas y deja la posición visible. *Liquidar posiciones* es una acción explícita y aparte.
-- **Límites** (en `config/risk.yaml`): exposición total máxima, pérdida máxima por vela diaria en un símbolo (al alcanzarla se bloquean las **compras** hasta reanudar manualmente; las **ventas siguen permitidas** porque reducen el riesgo), antigüedad máxima del dato, tamaño mínimo y paso de cantidad por par.
+- **Límites** (en `config/risk.yaml`): exposición total máxima, pérdida diaria por símbolo y del portafolio, drawdown diario y máximo, racha de pérdidas y posiciones abiertas (al alcanzarlos se bloquean las **compras** hasta **rearmar** de forma explícita; las **ventas siguen permitidas** porque reducen el riesgo; ver `docs/RIESGO.md`), kill switch, antigüedad máxima del dato, tamaño mínimo y paso de cantidad por par.
 - **Supuestos documentados:** costo 0.0 % (MEXC spot, según el protocolo) y deslizamiento de 5 pb por ejecución. `qty_step` y `min_notional` son valores de ejemplo: **verifícalos** en la documentación de MEXC.
 
 ## Los 9 errores exigidos y dónde se demuestran

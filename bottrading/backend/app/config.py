@@ -87,6 +87,12 @@ class RiskConfig:
     taker_fee_rate: float = 0.001
     spread_bps: float = 0.0               # medio spread por lado
     sizing: dict = field(default_factory=dict)   # WP-5: ver sizing.SizingConfig
+    # WP-6: límites del portafolio (globales)
+    max_daily_loss_portfolio: float = 0.03
+    max_daily_drawdown: float = 0.04
+    max_drawdown: float = 0.15
+    max_open_positions: int = 3
+    max_consecutive_losses: int = 3
 
     def sizing_config(self):
         from .sizing import SizingConfig
@@ -128,7 +134,10 @@ class RiskConfig:
         if self.cost_profile not in COST_PROFILES and self.cost_profile != CUSTOM_PROFILE:
             raise ConfigError(f"risk.yaml: cost_profile {self.cost_profile!r} desconocido; "
                               f"opciones: {sorted(COST_PROFILES) + [CUSTOM_PROFILE]}.")
-        for name in ("max_position_fraction", "max_total_exposure", "max_daily_loss"):
+        if int(self.max_open_positions) < 1 or int(self.max_consecutive_losses) < 1:
+            raise ConfigError("risk.yaml: max_open_positions y max_consecutive_losses deben ser ≥ 1.")
+        for name in ("max_position_fraction", "max_total_exposure", "max_daily_loss", "max_daily_loss_portfolio",
+                     "max_daily_drawdown", "max_drawdown"):
             v = getattr(self, name)
             if not (0 < v <= 1):
                 raise ConfigError(f"risk.yaml: {name} debe estar en (0, 1]; recibido {v}.")

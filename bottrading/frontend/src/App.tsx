@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, ApiError } from "./api";
 import EquityChart from "./EquityChart";
 import PerformancePanel from "./PerformancePanel";
-import type { Decision, EquityPoint, EventRow, Metrics, Mode, Status } from "./types";
+import RiskPanel from "./RiskPanel";
+import type { Decision, EquityPoint, EventRow, Metrics, Mode, RiskStatus, Status } from "./types";
 
 const usd = (v: number) => v.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const pct = (v: number | null | undefined, d = 2) => (v == null ? "—" : `${(v * 100).toFixed(d)} %`);
@@ -24,6 +25,7 @@ export default function App() {
   const [equity, setEquity] = useState<EquityPoint[]>([]);
   const [events, setEvents] = useState<EventRow[]>([]);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
+  const [riskSt, setRiskSt] = useState<RiskStatus | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -39,7 +41,8 @@ export default function App() {
         api<EventRow[]>(`/api/events?limit=8`, key),
         api<Metrics>(`/api/metrics?mode=${mode}`, key),
       ]);
-      setStatus(st); setSymbol(sym); setDecisions(dec); setEquity(eq); setEvents(ev); setMetrics(met); setError("");
+      const rs = await api<RiskStatus>(`/api/risk/status?mode=${mode}`, key);
+      setStatus(st); setSymbol(sym); setDecisions(dec); setEquity(eq); setEvents(ev); setMetrics(met); setRiskSt(rs); setError("");
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Error inesperado al consultar el backend.");
       if (e instanceof ApiError && e.status === 401) { setKey(""); setStatus(null); }
@@ -111,7 +114,7 @@ export default function App() {
       </header>
 
       {status.pause_reason && status.status !== "running" && <p role="status" className="msg warn">{status.pause_reason}</p>}
-      {status.halted && <p role="alert" className="msg error">Límite de riesgo alcanzado: las órdenes nuevas están bloqueadas. Revisa la posición y pulsa Iniciar para reanudar.</p>}
+      {status.halted && <p role="alert" className="msg error">Límite de riesgo alcanzado: las compras nuevas están bloqueadas. Revisa el panel de riesgo y pulsa Rearmar cuando decidas reanudar.</p>}
       {error && <p role="alert" className="msg error">{error}</p>}
       {notice && <p role="status" className="msg ok">{notice}</p>}
 
@@ -191,6 +194,13 @@ export default function App() {
             <div><span className="label">Posición</span><strong>{cur ? qty(cur.qty) : "—"}</strong></div>
             <div><span className="label">Efectivo</span><strong>{cur ? usd(cur.cash) : "—"}</strong></div>
             <div><span className="label">Patrimonio del símbolo</span><strong>{cur ? usd(cur.equity) : "—"}</strong></div>
+          </section>
+
+          <section>
+            <h3>Riesgo ({mode === "live" ? "en vivo" : "repetición"})</h3>
+            <RiskPanel r={riskSt} busy={busy}
+              onKill={() => { if (confirm("Kill switch: se bloquean todas las entradas y se cancelan las pendientes. Los SL/TP siguen activos. ¿Continuar?")) act(`/api/kill?mode=${mode}`, "Kill switch activado."); }}
+              onRearm={() => { const t = prompt('Escribe REARMAR para quitar los bloqueos y reiniciar la racha:'); if (t === "REARMAR") act(`/api/rearm?mode=${mode}`, "Rearmado.", { method: "POST", body: JSON.stringify({ confirm: t }) }); }} />
           </section>
 
           <section>

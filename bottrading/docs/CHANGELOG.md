@@ -115,3 +115,17 @@ de la rúbrica sube.
 - **Pruebas:** `tests/test_sizing.py` (riesgo fijo antes de la compuerta, ejemplo numérico de Kelly, expectativa
   negativa, techo, cada tope, riesgo en el SL acotado, configuración inválida, sin sesgo de futuro en el agente).
 - **Rúbrica:** criterio 2, Tamaño de posición → nivel 4.
+
+## WP-6 · Riesgo v2
+
+- **Qué cambió:** límites globales nuevos (pérdida diaria del portafolio 3 %, drawdown diario 4 %, drawdown máximo
+  15 %, 3 pérdidas consecutivas) y máximo de 3 posiciones abiertas; la pérdida diaria por par pasa a bloquear solo
+  ese par. Bloqueos con motivo y fecha. Kill switch (`POST /api/kill`: bloquea entradas, cancela las pendientes y
+  deja los SL/TP) y rearme explícito (`POST /api/rearm` con `{"confirm": "REARMAR"}`); **Iniciar ya no desbloquea**.
+  `GET /api/risk/status` y panel de riesgo en la UI. La pérdida diaria del portafolio suma el resultado de cada par
+  contra su propio cierre anterior (sin falsas pérdidas tras días apagado). `docs/RIESGO.md`.
+- **Pruebas:** `tests/test_risk_v2.py` (cada límite global bloquea compras y permite ventas, valores justo debajo del
+  límite, bloqueo por símbolo aislado, máximo de posiciones sin bloqueo, kill switch, racha, Iniciar no desbloquea,
+  rearme, cancelación de pendientes con brackets intactos, días sin el bot, API con confirmación). Se actualizaron
+  `test_core` y `test_agent` porque la pérdida de un par ahora bloquea ese par (no todos).
+- **Rúbrica:** criterio 2, Gestión de riesgo → nivel 4.

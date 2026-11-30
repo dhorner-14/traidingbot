@@ -60,6 +60,7 @@ def test_06_insufficient_balance_is_rejected_and_logged(make_agent, db, risk):
     a = make_agent(model_value=0.05)
     a.start(); a._stop_evt.set()
     db.save_sleeve("live", "BTCUSDT", dict(cash=2.0, qty=0.0, entry_cost=0.0, last_equity=2.0, last_price=100.0))
+    db.set_state("peak_equity:live", repr(2.0 + 3 * 12_500.0))   # aísla el escenario: sin drawdown previo (WP-6)
     a.run_live_cycle()
     d = db.decisions("live", "BTCUSDT", 1)[0]
     assert d["final_action"] == "mantener" and d["risk_status"] == "bloqueado" and "insuficiente" in d["risk_reason"]
@@ -163,7 +164,7 @@ def test_daily_loss_halts_new_orders(make_agent, db):
     last = a.mexc.data["BTCUSDT"][-1].close
     db.save_sleeve("live", "BTCUSDT", dict(cash=0.0, qty=100.0, entry_cost=1.0, last_equity=1.0, last_price=last))
     a.run_live_cycle()                                         # el modelo dice comprar y ya hay posición → mantener
-    assert a.halted("live") and "limit_reached" in kinds(db)
+    assert a.halted("live", "BTCUSDT") and "limit_reached" in kinds(db)    # WP-6: bloqueo del símbolo
     d = db.decisions("live", "BTCUSDT", 1)[0]
     assert d["risk_status"] == "bloqueado" and db.orders("live", "BTCUSDT") == []
 
@@ -176,7 +177,7 @@ def test_daily_loss_still_allows_selling(make_agent, db):
     last = a.mexc.data["BTCUSDT"][-1].close
     db.save_sleeve("live", "BTCUSDT", dict(cash=0.0, qty=100.0, entry_cost=1.0, last_equity=1.0, last_price=last))
     a.run_live_cycle()
-    assert a.halted("live")
+    assert a.halted("live", "BTCUSDT")
     d = db.decisions("live", "BTCUSDT", 1)[0]
     assert d["final_action"] == "vender"
     assert db.orders("live", "BTCUSDT")[0]["side"] == "sell" and db.all_sleeves("live")["BTCUSDT"]["qty"] == 0

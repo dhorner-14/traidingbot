@@ -12,7 +12,13 @@ spread_bps: 2                 # SUPUESTO: medio spread por lado en órdenes de m
 slippage_bps: 5               # SUPUESTO académico de deslizamiento: 5 puntos base por ejecución de mercado
 max_position_fraction: 1.0    # fracción del efectivo de cada símbolo que puede entrar en una compra
 max_total_exposure: 0.90      # máximo del patrimonio total invertido en cripto
-max_daily_loss: 0.05          # pérdida máxima por vela diaria en un símbolo antes de bloquear compras
+max_daily_loss: 0.05          # pérdida máxima por vela diaria en un símbolo: bloquea las compras de ESE símbolo
+# Límites del portafolio (WP-6): al alcanzarlos se bloquean las compras de TODOS los símbolos hasta rearmar.
+max_daily_loss_portfolio: 0.03  # pérdida del patrimonio total en el día (cierre anterior → ahora)
+max_daily_drawdown: 0.04      # caída del patrimonio total desde el máximo del día
+max_drawdown: 0.15            # caída del patrimonio total desde su máximo histórico
+max_open_positions: 3         # posiciones abiertas (o entradas pendientes) a la vez; no bloquea, solo limita
+max_consecutive_losses: 3     # pérdidas seguidas que activan el bloqueo global
 max_data_age_hours: 36        # antigüedad máxima de la última vela cerrada
 # Tamaño de posición (WP-5, docs/TAMANO.md). Riesgo = pérdida si se toca el SL, incluidos costos de ida y vuelta.
 sizing:

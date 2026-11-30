@@ -34,7 +34,8 @@ def test_05_missing_and_wrong_key_are_rejected_and_logged(api):
                          ("/api/pause", "post"), ("/api/liquidate", "post"), ("/api/cycle/run", "post"),
                          ("/api/replay/run", "post"), ("/api/config/risk", "put"), ("/api/llm/chat", "post"),
                          ("/api/events", "get"), ("/api/orders", "get"), ("/api/equity", "get"),
-                         ("/api/metrics", "get")]:
+                         ("/api/metrics", "get"), ("/api/kill", "post"), ("/api/rearm", "post"),
+                         ("/api/risk/status", "get")]:
         assert getattr(c, method)(path).status_code == 401, path
         assert getattr(c, method)(path, headers={"X-API-Key": "incorrecta"}).status_code == 401, path
     assert agent.status == "stopped"                               # ninguna petición sin clave cambió nada

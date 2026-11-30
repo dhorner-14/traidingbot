@@ -139,12 +139,12 @@ def test_risk_exposure_limit_and_daily_loss_halt(risk):
     v = evaluate(risk, ctx(risk, total_exposure=44000.0))     # 0.9*50000-44000 = 1000 disponible
     assert v.action == "comprar" and v.max_notional == pytest.approx(1000.0) and v.status == "ajustado"
     assert evaluate(risk, ctx(risk, total_exposure=45000.0)).status == "bloqueado"
-    v = evaluate(risk, ctx(risk, day_loss=0.06))
-    assert v.trigger_halt and v.action == "mantener"
+    v = evaluate(risk, ctx(risk, day_loss=0.06))             # WP-6: la pérdida de UN símbolo bloquea ese símbolo
+    assert v.trigger_symbol_halt and not v.trigger_halt and v.action == "mantener"
     assert evaluate(risk, ctx(risk, halted=True)).status == "bloqueado"
     # El bloqueo nunca impide reducir riesgo: con posición, vender sigue permitido
     v = evaluate(risk, ctx(risk, action="vender", has_position=True, day_loss=0.06))
-    assert v.action == "vender" and v.trigger_halt
+    assert v.action == "vender" and v.trigger_symbol_halt
     v = evaluate(risk, ctx(risk, action="vender", has_position=True, halted=True))
     assert v.action == "vender" and not v.trigger_halt
     assert evaluate(risk, ctx(risk, action="vender", has_position=False, halted=True)).action == "mantener"
