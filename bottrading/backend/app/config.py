@@ -40,6 +40,8 @@ class StrategyConfig:
     fill_participation: float = 0.10
     entry_filters: dict = field(default_factory=dict)      # WP-7: ver strategy.EntryFilters
     modelo: str = "protocolo"                               # WP-10: protocolo (v1, por par) | clasificador (v2)
+    decision_interval: str = "1d"                           # WP-24: el modelo se entrenó con velas diarias
+    display_intervals: list = field(default_factory=lambda: ["1d", "4h", "60m", "15m"])   # solo gráfico
     contrary_signal_exit: bool = True                       # enmienda 3: con el clasificador, salida solo SL/TP/tiempo/riesgo
 
     def filters(self):
@@ -63,6 +65,12 @@ class StrategyConfig:
             raise ConfigError("strategy.yaml: fill_participation debe estar en (0, 1].")
         if self.entry_limit_offset_atr < 0:
             raise ConfigError("strategy.yaml: entry_limit_offset_atr no puede ser negativo.")
+        if self.decision_interval != "1d":
+            raise ConfigError("strategy.yaml: decision_interval debe ser '1d': el modelo se entrenó con velas diarias. "
+                              "Las otras temporalidades son solo para el gráfico (display_intervals).")
+        from .mexc import INTERVAL_MS
+        if not self.display_intervals or any(i not in INTERVAL_MS for i in self.display_intervals):
+            raise ConfigError(f"strategy.yaml: display_intervals debe ser un subconjunto de {list(INTERVAL_MS)}.")
         if self.modelo not in ("protocolo", "clasificador"):
             raise ConfigError("strategy.yaml: modelo debe ser 'protocolo' o 'clasificador'.")
         try:

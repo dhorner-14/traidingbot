@@ -1,6 +1,7 @@
 """Persistencia SQLite: velas procesadas, decisiones, órdenes Paper, patrimonio, estado y eventos/errores.
 
-La idempotencia se garantiza con la clave primaria (mode, symbol, open_time) de `processed`:
+La idempotencia se garantiza con la clave primaria (mode, symbol, interval, open_time) de `processed_v2` (WP-24; la
+tabla original `processed` se conserva sin uso):
 la decisión, la orden, el patrimonio y el estado del símbolo se guardan en UNA transacción junto con esa marca.
 
 Esquema versionado: `MIGRATIONS` es una lista ordenada (versión, sentencias). Al abrir la base se aplican, en una
@@ -18,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 # Tablas que pertenecen a un modo (live/replay) y que `reset_mode` puede limpiar. La bitácora NO está aquí.
-MODE_TABLES = ["sleeves", "processed", "decisions", "orders", "equity", "paper_orders", "agent_outcomes",
+MODE_TABLES = ["sleeves", "processed", "processed_v2", "decisions", "orders", "equity", "paper_orders", "agent_outcomes",
                "agent_weights"]
 SLEEVE_FIELDS = ["cash", "qty", "entry_cost", "last_equity", "last_price", "sl_price", "tp_price", "entry_time",
                  "entry_atr", "oco_id", "invalidation_price", "entry_price"]
@@ -122,6 +123,13 @@ MIGRATIONS: list[tuple[int, list[str]]] = [
         "ALTER TABLE orders ADD COLUMN vwap_fill REAL",
         "ALTER TABLE orders ADD COLUMN slip_real_bps REAL",
         "ALTER TABLE orders ADD COLUMN slip_assumed_bps REAL",
+    ]),
+    (12, [                             # WP-24: la clave de idempotencia incluye el intervalo
+        """CREATE TABLE IF NOT EXISTS processed_v2 (
+             mode TEXT, symbol TEXT, interval TEXT NOT NULL DEFAULT '1d', open_time INTEGER, ts TEXT NOT NULL,
+             PRIMARY KEY (mode, symbol, interval, open_time))""",
+        "INSERT OR IGNORE INTO processed_v2(mode, symbol, interval, open_time, ts) "
+        "SELECT mode, symbol, '1d', open_time, ts FROM processed",
     ]),
     (9, [                              # WP-17: resultados del consejo (reales y en sombra) e historial de pesos
         """CREATE TABLE IF NOT EXISTS agent_outcomes (
@@ -316,10 +324,10 @@ class Database:
         return self.verify_chain(self.audit_rows())
 
     # ---- idempotencia ----
-    def is_processed(self, mode, symbol, open_time) -> bool:
+    def is_processed(self, mode, symbol, open_time, interval: str = "1d") -> bool:
         with self.lock:
-            return self.conn.execute("SELECT 1 FROM processed WHERE mode=? AND symbol=? AND open_time=?",
-                                     (mode, symbol, open_time)).fetchone() is not None
+            return self.conn.execute("SELECT 1 FROM processed_v2 WHERE mode=? AND symbol=? AND interval=? AND open_time=?",
+                                     (mode, symbol, interval, open_time)).fetchone() is not None
 
     def _insert(self, table: str, row: dict) -> int:
         cols = list(row)
@@ -330,7 +338,7 @@ class Database:
     def record_step(self, mode, symbol, open_time, decision: dict, order: dict | None, equity_row: dict, sleeve: dict,
                     *, orders: list[dict] | None = None,
                     extra: Callable[[sqlite3.Connection, int], None] | None = None,
-                    audit: dict | None = None) -> bool:
+                    audit: dict | None = None, interval: str = "1d") -> bool:
         """Guarda la vela procesada en UNA transacción. Devuelve False (sin escribir nada) si ya estaba procesada.
 
         - `order` (compatibilidad) y/o `orders`: ejecuciones a insertar en `orders`.
@@ -340,8 +348,8 @@ class Database:
         ts = now_iso()
         fills = ([order] if order else []) + list(orders or [])
         with self.lock, self.conn:
-            cur = self.conn.execute("INSERT OR IGNORE INTO processed(mode,symbol,open_time,ts) VALUES(?,?,?,?)",
-                                    (mode, symbol, open_time, ts))
+            cur = self.conn.execute("INSERT OR IGNORE INTO processed_v2(mode,symbol,interval,open_time,ts) "
+                                    "VALUES(?,?,?,?,?)", (mode, symbol, interval, open_time, ts))
             if cur.rowcount == 0:
                 return False
             base = {"ts": ts, "mode": mode, "symbol": symbol, "candle_time": open_time}

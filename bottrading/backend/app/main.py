@@ -101,7 +101,6 @@ ERR_AUTH: dict[int | str, dict[str, Any]] = {401: {"model": ErrorOut, "descripti
             422: {"description": "Parámetros o cuerpo inválidos (validación Pydantic)"}}
 ERR_DEP: dict[int | str, dict[str, Any]] = {**ERR_AUTH, 503: {"model": ErrorOut, "description": "MEXC u Ollama no disponibles (tras sus reintentos)"}}
 
-CHART_INTERVALS = ("1d",)            # el WP-24 agrega 4h, 60m y 15m
 
 
 def create_app(settings: Settings | None = None, agent: Agent | None = None, db: Database | None = None) -> FastAPI:
@@ -312,8 +311,9 @@ def create_app(settings: Settings | None = None, agent: Agent | None = None, db:
         mode = check_mode(mode)
         if symbol not in agent.risk.symbols:
             raise HTTPException(422, f"Símbolo no configurado: {symbol!r}. Opciones: {agent.risk.symbols}.")
-        if interval not in CHART_INTERVALS:
-            raise HTTPException(422, f"Intervalo no soportado: {interval!r}. Opciones: {list(CHART_INTERVALS)}.")
+        allowed = list(agent.strategy.display_intervals)
+        if interval not in allowed:
+            raise HTTPException(422, f"Intervalo no soportado: {interval!r}. Opciones: {allowed}.")
         try:
             cs = agent.chart_candles(symbol, interval, limit)
         except (MexcUnavailable, InvalidCandleData) as exc:

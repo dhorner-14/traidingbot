@@ -16,6 +16,14 @@ import requests
 from .errors import InvalidCandleData, MexcUnavailable, RealTradingBlocked
 
 DAY_MS = 86_400_000
+# Intervalos verificados contra MEXC (2026-11-30): 1d, 4h, 60m y 15m responden; «1h» NO existe (código -1121).
+INTERVAL_MS = {"1d": DAY_MS, "4h": 4 * 3_600_000, "60m": 3_600_000, "15m": 900_000}
+
+
+def interval_ms(interval: str) -> int:
+    if interval not in INTERVAL_MS:
+        raise InvalidCandleData(f"Intervalo no soportado: {interval!r}. Opciones: {list(INTERVAL_MS)}.")
+    return INTERVAL_MS[interval]
 
 # Únicas rutas permitidas (datos públicos de mercado; ninguna requiere clave).
 ALLOWED_PATHS = frozenset({"/api/v3/klines", "/api/v3/ticker/price", "/api/v3/depth", "/api/v3/exchangeInfo"})
@@ -36,7 +44,7 @@ class Candle:
     close_time: int     # ms UTC
 
 
-def parse_klines(rows, symbol: str) -> list[Candle]:
+def parse_klines(rows, symbol: str, step_ms: int = DAY_MS) -> list[Candle]:
     if not isinstance(rows, list):
         raise InvalidCandleData(f"{symbol}: respuesta inesperada de MEXC ({str(rows)[:120]}). Revisa el símbolo.")
     out = []
@@ -45,14 +53,16 @@ def parse_klines(rows, symbol: str) -> list[Candle]:
             raise InvalidCandleData(f"{symbol}: cada vela debe traer ≥6 campos; recibida {r!r}.")
         try:
             ot = int(r[0])
-            ct = int(r[6]) if len(r) > 6 else ot + DAY_MS - 1
+            ct = int(r[6]) if len(r) > 6 else ot + step_ms - 1
             out.append(Candle(ot, float(r[1]), float(r[2]), float(r[3]), float(r[4]), float(r[5]), ct))
         except (TypeError, ValueError) as exc:
             raise InvalidCandleData(f"{symbol}: vela con valores no numéricos {r!r}.") from exc
     return out
 
 
-def validate_candles(candles: list[Candle], symbol: str):
+def validate_candles(candles: list[Candle], symbol: str, step_ms: int = DAY_MS):
+    """Velas cerradas válidas: precios finitos y positivos, OHLC coherente, sin duplicados, en orden y SIN huecos
+    (la serie debe avanzar exactamente un intervalo por vela). Los huecos no se rellenan (docs/DATOS.md)."""
     if not candles:
         raise InvalidCandleData(f"{symbol}: MEXC no devolvió velas cerradas.")
     prev = None
@@ -67,8 +77,8 @@ def validate_candles(candles: list[Candle], symbol: str):
                 raise InvalidCandleData(f"{symbol}: velas duplicadas en {c.open_time}.")
             if c.open_time < prev:
                 raise InvalidCandleData(f"{symbol}: velas desordenadas ({c.open_time} < {prev}).")
-            if c.open_time - prev != DAY_MS:
-                raise InvalidCandleData(f"{symbol}: hueco en la serie diaria entre {prev} y {c.open_time}; "
+            if c.open_time - prev != step_ms:
+                raise InvalidCandleData(f"{symbol}: hueco en la serie ({step_ms // 60_000} min) entre {prev} y {c.open_time}; "
                                         "no se rellena: espera datos completos o amplía la consulta.")
         prev = c.open_time
 
@@ -128,13 +138,14 @@ class MexcClient:
         raise MexcUnavailable(f"MEXC no respondió tras {self.retries} intentos ({last}). Se pausan las decisiones nuevas; "
                               "revisa conexión o espera y pulsa Iniciar.", rate_limited=rate_limited)
 
-    def closed_candles(self, symbol: str, limit: int = 60) -> list[Candle]:
-        """Últimas velas diarias CERRADAS (excluye la vela del día en curso)."""
-        rows = self._get("/api/v3/klines", {"symbol": symbol, "interval": "1d", "limit": min(limit + 1, 500)})
-        candles = parse_klines(rows, symbol)
+    def closed_candles(self, symbol: str, limit: int = 60, interval: str = "1d") -> list[Candle]:
+        """Últimas velas CERRADAS del intervalo (excluye la vela en curso). Tiempos en ms UTC."""
+        step = interval_ms(interval)
+        rows = self._get("/api/v3/klines", {"symbol": symbol, "interval": interval, "limit": min(limit + 1, 500)})
+        candles = parse_klines(rows, symbol, step)
         now_ms = int(self._clock() * 1000)
-        closed = [c for c in candles if c.open_time + DAY_MS <= now_ms]
-        validate_candles(closed, symbol)
+        closed = [c for c in candles if c.open_time + step <= now_ms]
+        validate_candles(closed, symbol, step)
         return closed[-limit:]
 
     def depth(self, symbol: str, limit: int = 100) -> dict:
