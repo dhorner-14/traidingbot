@@ -180,6 +180,22 @@ Precisa detalles que el pre-registro dejó abiertos. Se commitea sola, antes de 
   en al menos 3 de los 4 pliegues. Si varias cumplen, gana la de mayor Sharpe en VA. Un Sharpe indefinido (sin
   operaciones) cuenta como peor que cualquier valor definido.
 
+### Enmienda 3 — 2026-11-30: salida alineada con la etiqueta (decisión del usuario, **posterior a ver VA**)
+
+- **Qué cambia:** con el clasificador (contrato v2) se elimina la salida por «señal contraria». Una posición abierta
+  solo se cierra por riesgo o kill switch, SL, TP o tiempo máximo (10 días). Con el modelo de regresión del protocolo
+  (contrato v1) la salida por señal contraria se mantiene. Se controla con `contrary_signal_exit` en
+  `config/strategy.yaml`.
+- **Por qué:** la etiqueta `tp_antes_que_sl` mide si una operación mantenida hasta SL, TP o 10 días termina en TP.
+  Cerrarla cuando la probabilidad del día siguiente baja de `p_min` gestiona una operación distinta de la que el
+  modelo evalúa. La justificación es de coherencia, no de resultado.
+- **Transparencia:** se decidió **después** de ver en VA que las 6 operaciones terminaban por señal contraria a los
+  1–2 días (hallazgo del WP-10). VA queda, por lo tanto, usado dos veces para la estrategia, y el informe final lo
+  declara. TE sigue sin tocarse.
+- **Procedimiento:** se vuelve a correr `scripts/calibrate.py` sin cambiar nada más: mismo calibrador (no depende de
+  la salida), misma grilla de `p_min` y de estrategia, y mismas reglas de la enmienda 2. Las tablas anteriores
+  quedan en el historial de git (commit `d81f4d8`).
+
 ## Resultados de las líneas base (WP-11A)
 
 <!-- LINEAS_BASE:INICIO -->
