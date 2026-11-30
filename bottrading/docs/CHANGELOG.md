@@ -199,3 +199,31 @@ de la rúbrica sube.
   - El script rechaza TE.
 - **Rúbrica:** criterio 3, Comparación con línea base y Del modelo al PnL (la significancia con bootstrap y TE quedan
   para el WP-11B).
+
+## WP-9 · Modelos clásicos y profundos comparados
+
+- **Qué cambió:**
+  - Una enmienda 1 al pre-registro, commiteada antes de entrenar, fija el modelo apilado, los hiperparámetros, las
+    métricas y `p_min` = 0.30 común.
+  - `scripts/train_models.py` entrena la tasa base, la regresión logística L2 y `HistGradientBoostingClassifier`
+    con los mismos datos y pliegues del WP-8. Calcula AUC, Brier, log-loss, exactitud, parámetros, tiempo de
+    entrenamiento, latencia y PnL neto en VA (con el mismo `Agent`, sus costos y bootstrap del error estándar).
+    Aplica la regla de selección pre-registrada en código (`classifier.select_model`) y exporta el elegido a
+    `models/clasificador/`.
+  - `notebooks/03_dl_colab.ipynb` (lo genera `scripts/make_notebook_03.py`) entrena la MLP y la LSTM en Colab T4
+    con 3 semillas y exporta `wp9_colab.json`. El script local lo incorpora y verifica que se usaron las mismas
+    filas.
+  - El agente acepta modelos con `predict_candles(velas)` y umbral propio `threshold`. Los modelos de regresión
+    siguen con `predict(cierres)` y `delta`.
+  - `app/stats.py` agrega el *block bootstrap*.
+- **Resultado (por código, provisional hasta tener las redes):** solo la logística mejora el Brier de la tasa base en
+  VA (AUC ≈ 0.65) y queda elegida. El PnL en VA es casi nulo para todos los candidatos, dentro de su error estándar.
+- **Pruebas:** `tests/test_models_wp9.py` cubre:
+  - El agente recibe velas y usa el umbral del modelo.
+  - Por debajo del umbral no compra.
+  - La regresión conserva `delta`.
+  - La búsqueda de probabilidades falla si falta una fecha.
+  - Tres casos de la regla de selección.
+  - El bootstrap por bloques.
+  - El modelo exportado coincide con el conjunto de datos y con su sha256.
+- **Rúbrica:** criterio 3, Modelos ML y DL comparados (nivel 4 al agregar la evidencia de Colab T4).

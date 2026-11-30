@@ -278,3 +278,33 @@ Condiciones (a) a (c) del pre-registro. El *block bootstrap* de (a) se agrega en
 - **Qué sigue:** el WP-9 entrena con la etiqueta `tp_antes_que_sl` y las 28 variables. La selección del WP-9 y la de
   `p_min` y la estrategia (WP-10) siguen las reglas 7 y 8 del pre-registro. Si el modelo elegido tampoco cumple, el
   informe final lo dirá.
+
+## Comparación de modelos (WP-9)
+
+<!-- MODELOS:INICIO -->
+Generado por `scripts/train_models.py` el 2026-11-30 (commit `6cc7814 + cambios locales sin commitear`). Modelo apilado de los 4 pares, etiqueta `tp_antes_que_sl`, 28 variables. PnL: backtest en VA con el mismo `Agent`, perfil `academico`, `p_min` = 0.3. Redes: pendientes (Colab T4).
+
+| Modelo | Semillas | Brier medio ± SE (4 pliegues + VA) | Brier VA | Log-loss VA | AUC VA | AUC medio pliegues | Exactitud VA | PnL neto VA ± SE | Sharpe VA | Operaciones VA | Parámetros | Entrenamiento (s) | Latencia (ms) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| tasa_base | 1 | 0.1437 ± 0.0214 | 0.1255 | 0.4199 | 0.500 | — | 0.856 | 0.00 % ± 0.00 | — | 0 | 1 | 0.01 | 0.003 |
+| logistica | 1 | 0.1380 ± 0.0193 | 0.1217 | 0.4010 | 0.647 | 0.609 | 0.856 | -0.19 % ± 0.25 | -0.43 | 7 | 29 | 0.11 | 0.220 |
+| hgb | 1 | 0.1428 ± 0.0201 | 0.1305 | 0.4227 | 0.611 | 0.584 | 0.838 | 0.42 % ± 1.05 | 0.44 | 20 | 2674 | 1.08 | 3.994 |
+
+**Regla de selección (pre-registro 7 + enmienda 1):** elegibles = logistica; dentro de 1 SE del mejor en Brier y PnL = logistica. **Elegido: logistica** (el más simple dentro de 1 error estándar del mejor en Brier medio y en PnL neto de VA).
+
+**Provisional:** faltan la MLP y la LSTM (Colab T4, `notebooks/03_dl_colab.ipynb`). La selección se vuelve a calcular al agregar `outputs/wp9_colab.json`.
+<!-- MODELOS:FIN -->
+
+**Lectura (cifras en la tabla de arriba, generada por código):**
+
+- Solo la **regresión logística** mejora el Brier de la tasa base en VA. Esa mejora es pequeña, y su AUC en VA
+  (≈ 0.65) indica que ordena algo mejor que el azar, pero con poca separación. El *gradient boosting*, con unas 100
+  veces más parámetros, queda peor que la tasa base en VA (se sobreajusta a TR) y no es elegible.
+- **El PnL en VA es casi nulo para todos los candidatos** y queda dentro de su error estándar: una mejora de
+  probabilidad tan pequeña no se convierte todavía en ganancia neta. El umbral definitivo y la calibración son del
+  WP-10, y el veredicto frente a las líneas base, con bootstrap y TE, es del WP-11B.
+- **Costo:** la logística entrena en una fracción de segundo y responde en menos de 1 ms, con 29 parámetros. Si las
+  redes de Colab no la superan por más de 1 error estándar, la regla elige la logística. No hace falta el modelo más
+  complejo.
+- El modelo elegido se exporta en `models/clasificador/` (`model.pkl` y `contract.json` con su sha256). Todavía no
+  reemplaza al modelo del protocolo en el bot. Esa integración, con calibración y verificación de hash, es el WP-10.
