@@ -276,8 +276,13 @@ class Agent:
         pending_entry = any(o["kind"] == "entry" and o["status"] in ("pending", "partial") for o in orders)
 
         closes = [c.close for c in candles]
-        forecast = self.models[symbol].predict(closes)
-        delta = self.risk.symbol_rules[symbol].delta
+        model = self.models[symbol]
+        # Contrato v1: predict(cierres) → rendimiento, umbral `delta` del par. Clasificador (WP-9/10):
+        # predict_candles(velas OHLCV) → probabilidad, umbral propio `threshold` (p_min).
+        forecast = model.predict_candles(candles) if hasattr(model, "predict_candles") else model.predict(closes)
+        delta = getattr(model, "threshold", None)
+        if delta is None:
+            delta = self.risk.symbol_rules[symbol].delta
         signal = "comprar" if forecast > delta else "salir_o_efectivo"
         ind = indicators(closes)
         busy = has_pos or pending_entry
