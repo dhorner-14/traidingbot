@@ -23,6 +23,10 @@ class OllamaUnavailable(BotError):
     pass
 
 
+class LLMDeadlineExceeded(OllamaUnavailable):
+    """Se agotó el tiempo total de la decisión (todas las llamadas, reintentos y esperas incluidos)."""
+
+
 class InvalidLLMResponse(BotError):
     pass
 
