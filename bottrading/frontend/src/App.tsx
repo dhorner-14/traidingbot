@@ -77,6 +77,32 @@ export default function App() {
     return () => clearInterval(id);
   }, [key]);
 
+  // WP-20: bitácora con hash encadenado
+  const verifyAudit = async () => {
+    setNotice(""); setError("");
+    try {
+      const v = await api<{ ok: boolean; n: number; ultimo_hash?: string; primer_id_roto?: number; motivo?: string }>("/api/audit/verify", key);
+      if (v.ok) setNotice(`Bitácora íntegra: ${v.n} registros encadenados; hash final ${v.ultimo_hash?.slice(0, 16)}…`);
+      else setError(`Bitácora alterada: el primer registro roto es el #${v.primer_id_roto} (${v.motivo}).`);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "No se pudo verificar la bitácora.");
+    }
+  };
+  const exportAudit = async (format: "jsonl" | "csv") => {
+    setNotice(""); setError("");
+    try {
+      const res = await fetch(`/api/audit/export?format=${format}`, { headers: { "X-API-Key": key } });
+      if (!res.ok) throw new ApiError(res.status, res.status === 401 ? "API key incorrecta o ausente." : res.statusText);
+      const url = URL.createObjectURL(await res.blob());
+      const link = document.createElement("a");
+      link.href = url; link.download = `bitacora.${format}`; link.click();
+      URL.revokeObjectURL(url);
+      setNotice(`Bitácora exportada (${format.toUpperCase()}); la última línea trae el hash final para verificar la copia.`);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "No se pudo exportar la bitácora.");
+    }
+  };
+
   const act = async (path: string, ok: string, init: RequestInit = { method: "POST" }) => {
     setBusy(true); setNotice(""); setError("");
     try {
@@ -279,6 +305,11 @@ export default function App() {
 
           <section>
             <h3>Eventos y errores recientes</h3>
+            <div className="toolbar" aria-label="Bitácora inmutable">
+              <button onClick={verifyAudit} disabled={busy}>Verificar bitácora</button>
+              <button onClick={() => exportAudit("jsonl")} disabled={busy}>Exportar bitácora (JSONL)</button>
+              <button onClick={() => exportAudit("csv")} disabled={busy}>Exportar (CSV)</button>
+            </div>
             {events.length === 0 ? <p className="empty">Sin eventos.</p> : (
               <ul className="events">
                 {events.map((e) => (

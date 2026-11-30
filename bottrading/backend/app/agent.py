@@ -463,8 +463,16 @@ class Agent:
                 self.learner.record(conn, mode, symbol, decision_id, last.open_time, now_ms, council_out["votos"],
                                     council_out["confirma"] and opened, plan)
 
+        from .db import canonical
+        import hashlib
+        used = [[c.open_time, c.open, c.high, c.low, c.close, c.volume] for c in candles]
+        audit = {"velas": {"n": len(used), "desde": used[0][0], "hasta": used[-1][0],
+                           "sha256": hashlib.sha256(canonical(used).encode()).hexdigest(), "ultima": used[-1]},
+                 "variables": getattr(model, "last_features", None) if is_prob else None,
+                 "modelo": model.info() if hasattr(model, "info") else None,
+                 "ordenes_trabajo": list(changed.values())}
         if not self.db.record_step(mode, symbol, last.open_time, decision, None, eq_row, new_sleeve,
-                                   orders=fill_rows, extra=persist_orders):
+                                   orders=fill_rows, extra=persist_orders, audit=audit):
             return {"symbol": symbol, "skipped": "duplicado"}
         self._update_streak(mode, [r["pnl"] for r in fill_rows if r["side"] == "sell" and r["status"] == "executed"
                                    and r.get("pnl") is not None], symbol)
@@ -558,7 +566,8 @@ class Agent:
                    "atr_rel": r4(reg["atr_rel"]), "percentil_vol": r4(reg["percentil_vol"]),
                    "rend_20d": r4(closes[-1] / closes[-21] - 1) if len(closes) > 21 else None,
                    "rend_50d": r4(closes[-1] / closes[-51] - 1) if len(closes) > 51 else None}
-        return {"tecnico": tecnico, "riesgo": riesgo, "regimen": regimen, "sentimiento": dict(base)}
+        return {"tecnico": tecnico, "riesgo": riesgo, "regimen": regimen,
+                "sentimiento": {**base, "as_of_ms": candles[-1].close_time}}   # índice publicado hasta este cierre
 
     def _sizer(self, mode, before_open_time, equity, cash, exposure_room, approved_cap):
         """Función de tamaño para esta vela. Solo usa operaciones cerradas ANTES de la vela que se decide."""
