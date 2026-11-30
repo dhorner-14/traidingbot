@@ -51,3 +51,24 @@ export interface Status {
 
 export interface EquityPoint { candle_time: number; equity: number }
 export interface EventRow { id: number; ts: string; level: "info" | "warn" | "error"; component: string; kind: string; message: string; symbol: string | null }
+
+export interface Metrics {
+  mode: Mode;
+  symbol: string | null;
+  cost_profile: string;
+  velas: number;
+  operaciones: number;
+  muestra_pequena: boolean;
+  win_rate: number | null;
+  win_rate_ic95: [number, number] | null;
+  expectativa_usdt: number | null;
+  profit_factor: number | null;
+  rr_neto: number | null;
+  max_drawdown: number | null;
+  max_drawdown_duracion_velas: number | null;
+  sharpe: number | null;
+  rendimiento_total: number | null;
+  exposicion: number | null;
+  costos: { comisiones: number; spread: number; deslizamiento: number; total: number };
+  equilibrio?: { acierto_equilibrio: number | null; acierto_observado: number | null; costo_ida_vuelta: number; n: number };
+}

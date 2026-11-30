@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, ApiError } from "./api";
 import EquityChart from "./EquityChart";
-import type { Decision, EquityPoint, EventRow, Mode, Status } from "./types";
+import PerformancePanel from "./PerformancePanel";
+import type { Decision, EquityPoint, EventRow, Metrics, Mode, Status } from "./types";
 
 const usd = (v: number) => v.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const pct = (v: number | null | undefined, d = 2) => (v == null ? "—" : `${(v * 100).toFixed(d)} %`);
@@ -22,6 +23,7 @@ export default function App() {
   const [decisions, setDecisions] = useState<Decision[]>([]);
   const [equity, setEquity] = useState<EquityPoint[]>([]);
   const [events, setEvents] = useState<EventRow[]>([]);
+  const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -31,12 +33,13 @@ export default function App() {
     try {
       const st = await api<Status>(`/api/status?mode=${mode}`, key);
       const sym = symbol && st.symbols[symbol] ? symbol : Object.keys(st.symbols)[0];
-      const [dec, eq, ev] = await Promise.all([
+      const [dec, eq, ev, met] = await Promise.all([
         api<Decision[]>(`/api/decisions?mode=${mode}&symbol=${sym}&limit=15`, key),
         api<EquityPoint[]>(`/api/equity?mode=${mode}&symbol=${sym}&limit=300`, key),
         api<EventRow[]>(`/api/events?limit=8`, key),
+        api<Metrics>(`/api/metrics?mode=${mode}`, key),
       ]);
-      setStatus(st); setSymbol(sym); setDecisions(dec); setEquity(eq); setEvents(ev); setError("");
+      setStatus(st); setSymbol(sym); setDecisions(dec); setEquity(eq); setEvents(ev); setMetrics(met); setError("");
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Error inesperado al consultar el backend.");
       if (e instanceof ApiError && e.status === 401) { setKey(""); setStatus(null); }
@@ -180,6 +183,11 @@ export default function App() {
             <div><span className="label">Posición</span><strong>{cur ? qty(cur.qty) : "—"}</strong></div>
             <div><span className="label">Efectivo</span><strong>{cur ? usd(cur.cash) : "—"}</strong></div>
             <div><span className="label">Patrimonio del símbolo</span><strong>{cur ? usd(cur.equity) : "—"}</strong></div>
+          </section>
+
+          <section>
+            <h3>Desempeño del portafolio ({mode === "live" ? "en vivo" : "repetición"})</h3>
+            <PerformancePanel m={metrics} />
           </section>
 
           <section>

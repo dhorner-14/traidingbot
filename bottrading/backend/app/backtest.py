@@ -82,24 +82,35 @@ class StaticMexc:
 
 
 def _metrics(initial: float, series: list, final: float, orders: list, decisions: list | None = None) -> dict:
-    peak, mdd = initial, 0.0
-    for v in [initial] + series + [final]:
-        peak = max(peak, v)
-        mdd = max(mdd, (peak - v) / peak)
-    sells = [o for o in orders if o["side"] == "sell" and o["status"] == "executed"]
-    wins = [o for o in sells if (o["pnl"] or 0) > 0]
+    """Métricas de una estrategia. Todas salen de `metrics.py` (mismas fórmulas que la API)."""
+    from . import metrics as M
+    equity = [initial] + list(series) + [final]
+    executed = [o for o in orders if o["status"] == "executed"]
+    pnls = [o["pnl"] for o in executed if o["side"] == "sell" and o.get("pnl") is not None]
     decisions = decisions or []
     lat = [d["latency_ms"] for d in decisions if d.get("latency_ms") is not None]
+    fees = sum(o.get("fee") or 0 for o in executed)
+    spread = sum(o.get("spread_cost") or 0 for o in executed)
+    slip = sum(o.get("slippage_cost") or 0 for o in executed)
+    s = M.summary(pnls, equity, costs={"comisiones": fees, "spread": spread, "deslizamiento": slip,
+                                         "total": fees + spread + slip})
+    dd = s["max_drawdown"] or 0.0
     return {
         "patrimonio_final": round(final, 2),
         "rendimiento_neto_pct": round((final / initial - 1) * 100, 3),
-        "max_drawdown_pct": round(mdd * 100, 3),
-        "operaciones_cerradas": len(sells),
-        "win_rate_pct": round(len(wins) / len(sells) * 100, 2) if sells else None,   # None = no definido
+        "max_drawdown_pct": round(dd * 100, 3),
+        "max_drawdown_duracion_velas": s["max_drawdown_duracion_velas"],
+        "operaciones_cerradas": len(pnls),
+        "win_rate_pct": round(s["win_rate"] * 100, 2) if s["win_rate"] is not None else None,   # None = no definido
+        "win_rate_ic95_pct": [round(x * 100, 1) for x in s["win_rate_ic95"]] if s["win_rate_ic95"] else None,
+        "muestra_pequena": s["muestra_pequena"],
+        "expectativa_usdt": None if s["expectativa_usdt"] is None else round(s["expectativa_usdt"], 2),
+        "profit_factor": None if s["profit_factor"] is None else round(s["profit_factor"], 3),
+        "rr_neto": None if s["rr_neto"] is None else round(s["rr_neto"], 3),
+        "sharpe": None if s["sharpe"] is None else round(s["sharpe"], 3),
         # Comisiones + medio spread + deslizamiento de todas las ejecuciones (WP-1).
-        "costos_totales": round(sum((o.get("fee") or 0) + (o.get("spread_cost") or 0) + (o.get("slippage_cost") or 0)
-                                    for o in orders if o["status"] == "executed"), 4),
-        "comisiones": round(sum(o.get("fee") or 0 for o in orders if o["status"] == "executed"), 4),
+        "costos_totales": round(fees + spread + slip, 4),
+        "comisiones": round(fees, 4),
         "acciones_rechazadas": sum(1 for d in decisions if d["risk_status"] in ("bloqueado", "rechazado")),
         "latencia_media_ms": round(sum(lat) / len(lat), 1) if lat else None,
     }

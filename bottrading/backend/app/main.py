@@ -182,6 +182,12 @@ def create_app(settings: Settings | None = None, agent: Agent | None = None, db:
     def equity(mode: str = "live", symbol: str | None = None, limit: int = Query(500, ge=1, le=5000)):
         return db.equity_series(check_mode(mode), symbol, limit)
 
+    @app.get("/api/metrics", dependencies=auth)
+    def metrics_endpoint(mode: str = "live", symbol: str | None = None):
+        if symbol is not None and symbol not in agent.risk.symbols:
+            raise HTTPException(422, f"Símbolo no permitido: {symbol}.")
+        return agent.performance(check_mode(mode), symbol)
+
     @app.get("/api/events", dependencies=auth)
     def events(limit: int = Query(100, ge=1, le=1000)):
         return db.events(limit)
