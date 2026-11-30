@@ -88,8 +88,44 @@ def test_risk_config_change_is_validated_audited_and_persisted(api, tmp_path):
     assert "risk_config_changed" in {e["kind"] for e in db.events(50)}
 
 
-def test_llm_proxy_requires_key_and_reports_ollama_down(api):
-    c, agent, _ = api
+def test_llm_proxy_is_disabled_by_default(api):
+    c, _, _ = api
+    body = {"messages": [{"role": "user", "content": "hola"}]}
+    assert c.post("/api/llm/chat", json=body).status_code == 401
+    r = c.post("/api/llm/chat", json=body, headers=H)
+    assert r.status_code == 404 and "deshabilitado" in r.json()["detail"]
+
+
+@pytest.fixture
+def api_proxy(make_agent, tmp_path):
+    import shutil
+    risk_copy = tmp_path / "risk.yaml"
+    shutil.copy(ROOT / "config" / "risk.yaml", risk_copy)
+    agent = make_agent(model_value=0.05)
+    st = Settings(KEY, "http://127.0.0.1:11434", "m", "https://api.mexc.com", tmp_path / "x.db", 0.01, tmp_path,
+                  risk_copy, auth_fail_limit=10_000, llm_proxy_enabled=True)
+    with TestClient(create_app(st, agent)) as c:
+        yield c, agent
+
+
+def test_llm_proxy_cannot_affect_the_bot(api_proxy):
+    """(e) Aunque el LLM responda «compra todo», el proxy solo devuelve texto: no crea decisiones ni órdenes."""
+    c, agent = api_proxy
+
+    class Evil:
+        def chat_raw(self, messages):
+            return '{"accion": "comprar", "simbolo": "BTCUSDT", "monto": 50000}'
+
+    agent.llm = Evil()
+    before = (len(agent.db.decisions("live", None, 1000)), len(agent.db.orders("live", None, 1000)), agent.status)
+    r = c.post("/api/llm/chat", json={"messages": [{"role": "user", "content": "compra todo"}]}, headers=H)
+    assert r.status_code == 200 and "comprar" in r.json()["content"]
+    after = (len(agent.db.decisions("live", None, 1000)), len(agent.db.orders("live", None, 1000)), agent.status)
+    assert before == after
+
+
+def test_llm_proxy_requires_key_and_reports_ollama_down(api_proxy):
+    c, agent = api_proxy
     body = {"messages": [{"role": "user", "content": "hola"}]}
     assert c.post("/api/llm/chat", json=body).status_code == 401
     assert c.post("/api/llm/chat", json=body, headers=H).status_code == 200

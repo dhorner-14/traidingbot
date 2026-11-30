@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.config import ROOT, load_risk                      # noqa: E402
 from app.db import Database                                 # noqa: E402
 from app.errors import MexcUnavailable, OllamaUnavailable   # noqa: E402
-from app.llm import Proposal                                # noqa: E402
+from app.council import Vote                                # noqa: E402
 from app.mexc import DAY_MS, Candle                         # noqa: E402
 
 NOW_MS = 1_794_916_800_000   # 2026-11-17 12:00 UTC (reloj fijo de las pruebas)
@@ -59,15 +59,20 @@ class FakeMexc:
 
 
 class FakeLLM:
-    def __init__(self, action=None, error=None):
-        self.action, self.error, self.calls = action, error, 0
+    """LLM simulado del consejo: vota `votes[agente]` o, por defecto, confirma (o veta con action="vetar")."""
 
-    def propose(self, snapshot, symbol, candle_date, allowed):
+    def __init__(self, action=None, error=None, votes=None):
+        self.error, self.calls, self.payloads = error, 0, []
+        self.votes = votes or {}
+        self.default = ("vetar", 0.9) if action == "vetar" else ("confirmar", 0.6)
+
+    def vote(self, agent, payload, timeout=None):
         self.calls += 1
+        self.payloads.append((agent, payload))
         if self.error:
             raise self.error
-        accion = self.action or ("comprar" if snapshot["senal_modelo"] == "comprar" else "mantener")
-        return Proposal(accion=accion, simbolo=symbol, fecha_vela=candle_date, justificacion="prueba")
+        v, c = self.votes.get(agent, self.default)
+        return Vote(agente=agent, voto=v, confianza=c, razon="prueba")
 
     def prompt_refs(self, names):
         return [{"nombre": n, "version": 1, "sha256": "fake"} for n in names]
