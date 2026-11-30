@@ -1,0 +1,9 @@
+{
+  "prompts": {
+    "propuesta": {
+      "archivo": "propuesta.v1.md",
+      "version": 1,
+      "sha256": "60743b868ccce766361a0fe06fc94408f1ef6a1822037a95f4528b14a5542362"
+    }
+  }
+}
