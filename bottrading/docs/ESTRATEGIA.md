@@ -33,7 +33,9 @@ la estrategia no cumple el criterio pre-registrado en ningún periodo.
 Se entra largo solo si se cumplen **todas** (`strategy.entry_conditions`, guardadas en cada decisión como
 cumplidas/incumplidas):
 
-1. Señal del modelo: pronóstico > `delta` (con el contrato v2 del WP-10: probabilidad calibrada ≥ `p_min`).
+1. Señal del modelo: con el contrato v2 (WP-10, `modelo: clasificador` en `strategy.yaml`), probabilidad calibrada
+   de «TP antes que SL» ≥ `p_min` = 0.35, que se lee del contrato (`models/clasificador/features.json`). Con el modelo
+   del protocolo (`modelo: protocolo`), pronóstico > `delta` del par.
 2. Cierre > SMA20 y cierre > SMA50 (tendencia de fondo alcista).
 3. Volatilidad relativa (ATR14/precio) por debajo de su **percentil 80** de las últimas 100 velas.
 4. Sin posición ni entrada pendiente en el par; límites de riesgo sin bloqueo; RR neto ≥ 1 (WP-4).
@@ -49,7 +51,9 @@ Las condiciones son reglas deterministas: aunque el LLM proponga comprar, si alg
 predefinidos con VA y los pliegues walk-forward de TR, con la regla 8 del pre-registro (`docs/MODELO.md`): solo
 cambian si una alternativa gana en Sharpe neto en VA y en al menos 3 de 4 pliegues. La selección se hace una vez,
 con el modelo elegido en el WP-9 (WP-10), se congela y se documenta aquí con la tabla que la respalda. TE no
-interviene (`docs/REGISTRO_TE.md`).
+interviene (`docs/REGISTRO_TE.md`). **Resultado del WP-10:** ninguna de las 12 combinaciones cumple la regla, así que
+quedan congelados los valores de partida (tabla en `docs/MODELO.md`, «Calibración, `p_min` y estrategia
+congelada»).
 
 ## Long (operación completa)
 

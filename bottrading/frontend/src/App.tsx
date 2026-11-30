@@ -77,6 +77,7 @@ export default function App() {
 
   const cur = status?.symbols[symbol];
   const d = cur?.last_decision ?? null;
+  const isProb = status?.models.find((m) => m.symbol === symbol)?.type === "probabilidad";
   const sleeveCapital = status ? status.initial_capital / Object.keys(status.symbols).length : 0;
   const gain = status ? status.total_equity / status.initial_capital - 1 : 0;
   const latest = decisions[0] ?? null;
@@ -167,7 +168,9 @@ export default function App() {
               <p className="when">{symbol} · vela cerrada del {d.candle_date} · cierre {usd(d.price)} USDT{d.strategy === "model" ? " · sin LLM" : ""}</p>
               <h2 className={`act ${d.final_action}`}>{VERB[d.final_action]} {symbol}</h2>
               <p className="why">
-                El modelo estima {pct(d.forecast)} para el siguiente día (umbral {pct(d.delta)}), por eso la señal es{" "}
+                {isProb
+                  ? <>El modelo estima una probabilidad de {pct(d.forecast, 1)} de tocar el TP antes que el SL (umbral p_min {pct(d.delta, 0)}), por eso la señal es{" "}</>
+                  : <>El modelo estima {pct(d.forecast)} para el siguiente día (umbral {pct(d.delta)}), por eso la señal es{" "}</>}
                 {d.signal === "comprar" ? "estar comprado" : "estar en efectivo"}.
                 {d.llm_action && <> El LLM propuso <b>{d.llm_action}</b>{d.llm_reason ? `: ${d.llm_reason}` : ""}.</>}
                 {!d.llm_action && d.llm_reason && <> {d.llm_reason}.</>}
@@ -187,7 +190,7 @@ export default function App() {
           )}
 
           <section className="tiles" aria-label="Indicadores y posición">
-            <div><span className="label">Pronóstico</span><strong>{pct(d?.forecast, 3)}</strong></div>
+            <div><span className="label">{isProb ? "Prob. TP antes que SL" : "Pronóstico"}</span><strong>{pct(d?.forecast, isProb ? 1 : 3)}</strong></div>
             <div><span className="label">Distancia a SMA20</span><strong>{pct(d?.dist_sma20)}</strong></div>
             <div><span className="label">Volatilidad 20 días</span><strong>{pct(d?.vol20)}</strong></div>
             <div><span className="label">Precio actual</span><strong>{cur?.mark_price != null ? usd(cur.mark_price) : "—"}</strong></div>

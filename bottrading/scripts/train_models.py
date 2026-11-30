@@ -239,7 +239,7 @@ def write_doc(table):
 
 
 def export(name, fitted, df, meta):
-    d = ROOT / "models" / "clasificador"
+    d = ROOT / "models" / "clasificador" / "wp9"          # selección del WP-9; el contrato v2 del bot lo escribe el WP-10
     d.mkdir(parents=True, exist_ok=True)
     contract = {"contrato": "clasificador-v1 (el v2 con calibración y hash lo completa el WP-10)", "modelo": name,
                 "etiqueta": "tp_antes_que_sl", "variables": FEATS, "p_min_comparacion": P_MIN,

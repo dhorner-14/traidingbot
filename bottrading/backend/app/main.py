@@ -16,7 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from .agent import Agent
-from .config import MODES, Settings, load_risk, load_settings, save_risk
+from .config import load_strategy, MODES, Settings, load_risk, load_settings, save_risk
 from .db import Database
 from .errors import ConfigError, InvalidCandleData, MexcUnavailable, OllamaUnavailable
 from .llm import OllamaClient
@@ -63,11 +63,12 @@ def create_app(settings: Settings | None = None, agent: Agent | None = None, db:
     if agent is None:
         risk = load_risk(settings.risk_path)
         db = db or Database(settings.db_path)
-        models = load_models(settings.models_dir, risk.symbols)
+        strategy = load_strategy()
+        models = load_models(settings.models_dir, risk.symbols, strategy.modelo)
         llm = OllamaClient(settings.ollama_url, settings.ollama_model)
         mexc = MexcClient(settings.mexc_base_url,
                           on_blocked=lambda msg: db.log_event("error", "security", "real_trading_blocked", msg))
-        agent = Agent(risk, db, mexc, llm, models, poll_seconds=settings.poll_seconds)
+        agent = Agent(risk, db, mexc, llm, models, poll_seconds=settings.poll_seconds, strategy=strategy)
     db = agent.db
     if getattr(agent.mexc, "on_blocked", "absent") is None:     # cliente inyectado: registrar igual los bloqueos
         agent.mexc.on_blocked = lambda msg: db.log_event("error", "security", "real_trading_blocked", msg)
