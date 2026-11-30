@@ -296,10 +296,19 @@ class Database:
                               (now_iso(), "info", "db", "reset_mode", f"Datos del modo '{mode}' reiniciados", None))
 
     # ---- eventos / errores ----
+    on_event = None                     # WP-19: callback(evento) para publicarlo por WebSocket
+
     def log_event(self, level, component, kind, message, symbol=None):
+        ts = now_iso()
         with self.lock, self.conn:
             self.conn.execute("INSERT INTO events(ts,level,component,kind,message,symbol) VALUES(?,?,?,?,?,?)",
-                              (now_iso(), level, component, kind, str(message)[:500], symbol))
+                              (ts, level, component, kind, str(message)[:500], symbol))
+        if self.on_event is not None:
+            try:
+                self.on_event({"ts": ts, "level": level, "component": component, "kind": kind,
+                               "message": str(message)[:500], "symbol": symbol})
+            except Exception:                   # publicar nunca debe romper el registro
+                pass
 
     # ---- consultas ----
     def _query(self, sql, params=()):

@@ -439,3 +439,20 @@ de la rúbrica sube.
   - `test_candles_endpoint_validation_and_errors`.
   - `npm run build` con tipos estrictos.
 - **Rúbrica:** criterio 1, FrontEnd → nivel 4.
+
+## WP-19 · Tiempo real con WebSocket, reconexión y respaldo por sondeo
+
+- **Qué cambió:**
+  - `app/realtime.py`: `Hub` seguro entre hilos con colas acotadas, y `PollingPriceFeed` (ticker REST cada
+    `PRICE_POLL_SECONDS`).
+  - `/ws`: autenticación en el primer mensaje con 5 s de plazo (4401) y el mismo límite de intentos que la API REST
+    (4429). Canales `status`, `price`, `decision`, `order` y `event`, con latido cada 20 s.
+  - El agente publica estado, decisiones y órdenes. `Database.on_event` publica los eventos.
+  - Frontend: `liveSocket.ts` (espera exponencial con jitter, sin DOM), el hook `useLiveSocket`, el indicador «En
+    vivo / Reconectando / Sondeo» y el precio en vivo. El sondeo es de 5 s sin socket y de 30 s con él.
+  - `npm test` (Node con `--experimental-strip-types`).
+  - `docs/API.md` (sección WebSocket). `.env.example` gana `PRICE_POLL_SECONDS`.
+- **Corrección encontrada en la prueba:** el límite de intentos del WebSocket usaba otro reloj que el de la API
+  REST; ahora ambos usan `time.monotonic()`.
+- **Pruebas:** `backend/tests/test_realtime.py` (7 pruebas) y `frontend/tests/liveSocket.test.ts` (4).
+- **Rúbrica:** criterio 1, Tiempo real → nivel 4.
