@@ -412,3 +412,30 @@ de la rúbrica sube.
   - El resultado real con el PnL de la posición cerrada.
   - El agente aprende de los vetos en sombra, usa los pesos previos y no toca el riesgo.
 - **Rúbrica:** criterio 4, Aprendizaje de pesos → nivel 4.
+
+## WP-18 · Gráfico de velas con indicadores y estados de carga y error
+
+- **Qué cambió:**
+  - `GET /api/candles?symbol=&interval=1d&limit=&mode=` (`app/chart.py`) devuelve velas cerradas OHLCV con SMA20,
+    Bollinger, RSI14, MACD y ATR14 del módulo del WP-2, marcadores de entradas y salidas, y niveles SL/TP de la
+    posición y de las entradas pendientes. Responde 422 a un símbolo o intervalo inválido y 503 si MEXC falla.
+  - `CandleChart.tsx` es un SVG propio (sin dependencias nuevas):
+    - conmutadores de indicadores, que hacen de leyenda;
+    - paneles de RSI y MACD (uno por escala);
+    - líneas SL/TP y marcadores ▲/▼;
+    - tooltip con cruz;
+    - vista de tabla accesible.
+  - Estados: esqueleto de carga, error con «Reintentar» (sin pantalla en blanco), aviso si falla una actualización
+    con datos previos, y estado vacío. Se actualiza cada 60 s.
+  - Se corrigió un desborde horizontal previo de la página en móvil: los hijos de la cuadrícula ahora pueden
+    encogerse y las tablas se desplazan dentro de su caja.
+  - El subtítulo ya no dice «el LLM propone».
+  - `vite.config.ts` lee `BACKEND_URL` (no secreta) y reenvía `/ws`.
+- **Evidencia:** `docs/evidencia/ui_velas_cargando.png`, `ui_velas_datos.png` (escritorio, datos reales de MEXC),
+  `ui_velas_360px.png` (sin desborde horizontal) y `ui_velas_error.png`.
+- **Pruebas:**
+  - `test_api.py::test_candles_endpoint_with_indicators_markers_and_levels`: indicadores iguales a los del módulo,
+    marcadores, SL < entrada < TP.
+  - `test_candles_endpoint_validation_and_errors`.
+  - `npm run build` con tipos estrictos.
+- **Rúbrica:** criterio 1, FrontEnd → nivel 4.

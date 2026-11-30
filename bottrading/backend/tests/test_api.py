@@ -223,3 +223,37 @@ def test_every_decision_trace_is_valid_json(api):
         assert tr["version"] == 1 and tr["pipeline"][0]["paso"] == "modelo" and tr["origen"] == r["decision_source"]
     assert c.get("/api/decisions/999999", headers=H).status_code == 404
     assert c.get(f"/api/decisions/{rows[0]['id']}").status_code == 401
+
+
+
+def test_candles_endpoint_with_indicators_markers_and_levels(api):
+    """WP-18: OHLCV + SMA20, Bollinger, RSI, MACD y ATR del módulo del WP-2, marcadores y SL/TP."""
+    import numpy as np
+    from app.indicators import rsi_wilder, sma
+    c, agent, db = api
+    agent.start(); agent._stop_evt.set()
+    agent.run_live_cycle()                                     # una entrada en BTC (modelo falso con señal)
+    assert c.get("/api/candles?symbol=BTCUSDT").status_code == 401
+    r = c.get("/api/candles?symbol=BTCUSDT&limit=200", headers=H)
+    assert r.status_code == 200
+    d = r.json()
+    assert d["n"] == len(d["candles"]) == 200 and set(d["candles"][0]) == {"t", "o", "h", "l", "c", "v"}
+    ind = d["indicadores"]
+    assert all(len(ind[k]) == 200 for k in ("sma20", "bb_upper", "bb_lower", "rsi14", "macd", "macd_hist", "atr14"))
+    closes = np.array([x["c"] for x in d["candles"]])
+    assert ind["sma20"][0] is None and ind["sma20"][-1] == pytest.approx(sma(closes, 20)[-1])
+    assert ind["rsi14"][-1] == pytest.approx(rsi_wilder(closes, 14)[-1])
+    assert any(m["tipo"] == "entrada" for m in d["marcadores"])
+    lv = d["niveles"]
+    assert lv["sl"] is not None and lv["tp"] is not None and lv["sl"] < lv["entrada"] < lv["tp"]
+
+
+def test_candles_endpoint_validation_and_errors(api):
+    from app.errors import MexcUnavailable
+    c, agent, _ = api
+    assert c.get("/api/candles?symbol=XRPUSDT", headers=H).status_code == 422
+    assert c.get("/api/candles?symbol=BTCUSDT&interval=1w", headers=H).status_code == 422
+    assert c.get("/api/candles?symbol=BTCUSDT&limit=5", headers=H).status_code == 422
+    agent.mexc.fail = MexcUnavailable("MEXC no responde")
+    r = c.get("/api/candles?symbol=BTCUSDT", headers=H)
+    assert r.status_code == 503 and "MEXC" in r.json()["detail"]
