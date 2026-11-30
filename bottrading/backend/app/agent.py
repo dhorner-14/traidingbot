@@ -292,7 +292,7 @@ class Agent:
         cond = {"cumplidas": met, "incumplidas": unmet, "regimen": reg}
         wants_entry = signal == "comprar" and entry_ok
         rule_action = ("comprar" if not busy else "mantener") if wants_entry else \
-            ("vender" if has_pos and signal != "comprar" else "mantener")
+            ("vender" if has_pos and signal != "comprar" and self.strategy.contrary_signal_exit else "mantener")
 
         llm_action = llm_reason = None
         latency = None

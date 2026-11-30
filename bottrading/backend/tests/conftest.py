@@ -91,13 +91,15 @@ def db(tmp_path):
 def make_agent(risk, db):
     from app.agent import Agent
 
-    def _make(model_value=0.01, llm=None, mexc=None, use_llm=False, database=None, filters=False):
+    def _make(model_value=0.01, llm=None, mexc=None, use_llm=False, database=None, filters=False,
+              contrary_exit=True):
         """Por defecto los filtros de tendencia/volatilidad del WP-7 están APAGADOS: estas pruebas verifican la
         mecánica del agente (riesgo, órdenes, errores) con señales controladas por `model_value`. Los filtros se
         prueban aparte en tests/test_strategy.py y con `filters=True`."""
         from dataclasses import replace
         from app.config import load_strategy
-        strat = load_strategy()
+        # Los modelos falsos son de regresión (contrato v1): conservan la salida por señal contraria del protocolo.
+        strat = replace(load_strategy(), contrary_signal_exit=contrary_exit)
         if not filters:
             strat = replace(strat, entry_filters={**strat.entry_filters, "enabled": False})
         mexc = mexc or FakeMexc(risk.symbols)

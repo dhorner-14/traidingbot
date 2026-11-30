@@ -34,7 +34,7 @@ Se entra largo solo si se cumplen **todas** (`strategy.entry_conditions`, guarda
 cumplidas/incumplidas):
 
 1. Señal del modelo: con el contrato v2 (WP-10, `modelo: clasificador` en `strategy.yaml`), probabilidad calibrada
-   de «TP antes que SL» ≥ `p_min` = 0.35, que se lee del contrato (`models/clasificador/features.json`). Con el modelo
+   de «TP antes que SL» ≥ `p_min` = 0.30, que se lee del contrato (`models/clasificador/features.json`). Con el modelo
    del protocolo (`modelo: protocolo`), pronóstico > `delta` del par.
 2. Cierre > SMA20 y cierre > SMA50 (tendencia de fondo alcista).
 3. Volatilidad relativa (ATR14/precio) por debajo de su **percentil 80** de las últimas 100 velas.
@@ -65,7 +65,7 @@ congelada»).
 | Take profit | 3·ATR14 sobre la entrada (RR bruto 2; neto ≥ 1 exigido) |
 | Tamaño | Riesgo fijo 1 % del patrimonio de la bolsa; Kelly fraccional desde 30 operaciones (`docs/TAMANO.md`) |
 | Tiempo máximo | 10 días |
-| Salida por señal | Si el modelo deja de dar señal, se vende a mercado |
+| Salida por señal | Con el clasificador **no** hay salida por señal contraria (enmienda 3): la operación termina por SL, TP, tiempo o riesgo. Con el modelo del protocolo, si deja de dar señal se vende a mercado (`contrary_signal_exit`). |
 
 ## Short: por qué solo long
 

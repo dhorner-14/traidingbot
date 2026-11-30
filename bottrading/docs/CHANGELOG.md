@@ -264,3 +264,19 @@ de la rúbrica sube.
   - El agente usa el `p_min` del contrato.
   - El modelo congelado carga y responde.
 - **Rúbrica:** criterio 3, Calibración y probabilidad → nivel 4.
+
+## WP-10 (enmienda 3) · Salida alineada con la etiqueta
+
+- **Qué cambió:**
+  - Nuevo `contrary_signal_exit` en `strategy.yaml`, en `false` para el clasificador: la posición se cierra solo
+    por SL, TP, tiempo o riesgo.
+  - Las pruebas de mecánica conservan la salida del protocolo (fixture `contrary_exit=True`).
+  - Se volvió a correr `scripts/calibrate.py` sin cambiar ninguna regla. Los artefactos del modelo son idénticos y
+    solo cambia `p_min` en el contrato.
+- **Transparencia:** la decisión es del usuario y se tomó después de ver VA. Queda declarada en `docs/MODELO.md`.
+- **Resultado (por código):**
+  - `p_min` = 0.30.
+  - En VA: +0.71 % con 11 operaciones, Sharpe 0.57.
+  - En los pliegues: pobre (sin operaciones en F2 y F3, Sharpe negativo en F4).
+  - La estrategia de partida se mantiene.
+- **Pruebas:** `test_contrary_signal_exit_flag` cubre los dos valores.

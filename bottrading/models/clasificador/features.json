@@ -36,7 +36,7 @@
     "vol_ratio20"
   ],
   "calibrator": "calibrator.pkl",
-  "p_min": 0.35,
+  "p_min": 0.3,
   "symbols": [
     "BTCUSDT",
     "ETHUSDT",
@@ -56,7 +56,7 @@
   },
   "seleccion_wp9": "logistica",
   "generado": "2026-11-30",
-  "commit": "5e7b00d",
+  "commit": "a602e4a",
   "artifacts_sha256": {
     "model.pkl": "d7f80b28d830edc02fc3ebf5ec37621b350499d0dd501d1c83b0be0e232e023e",
     "scaler.pkl": "56736a22f228531ee7a0948ba44db7f48e7714ea1ab0563b107197625fee5c25",
