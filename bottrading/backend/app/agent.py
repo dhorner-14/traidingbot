@@ -19,7 +19,7 @@ from .errors import (InvalidCandleData, InvalidLLMResponse, MexcUnavailable, Mod
                      OllamaUnavailable, StaleDataError)
 from .features import indicators, returns
 from .paper import PaperBroker
-from .risk import RiskContext, evaluate
+from .risk import RiskContext, evaluate, limit_breaches
 
 MIN_HISTORY = 40          # cierres de historia que se piden por símbolo
 HOUR_MS = 3_600_000
@@ -56,11 +56,129 @@ class Agent:
         self.db.set_state("status", status)
         self.db.set_state("pause_reason", reason)
 
-    def halted(self, mode="live") -> bool:
-        return self.db.get_state(f"halted:{mode}", "0") == "1"
+    # ------------------------------------------------------------- riesgo (WP-6)
+    def halted(self, mode="live", symbol: str | None = None) -> bool:
+        """Bloqueo global (sin símbolo) o del símbolo indicado."""
+        key = f"halted:{mode}" if symbol is None else f"halted:{mode}:{symbol}"
+        return self.db.get_state(key, "0") == "1"
+
+    def kill_switch_on(self, mode="live") -> bool:
+        return self.db.get_state(f"kill:{mode}", "0") == "1"
+
+    def _set_flag(self, key: str, on: bool, reason: str = ""):
+        self.db.set_state(key, "1" if on else "0")
+        self.db.set_state(f"{key}:reason", reason if on else "")
+        self.db.set_state(f"{key}:ts", now_iso() if on else "")
+
+    def _flag_info(self, key: str) -> dict:
+        return {"activo": self.db.get_state(key, "0") == "1", "motivo": self.db.get_state(f"{key}:reason", ""),
+                "desde": self.db.get_state(f"{key}:ts", "")}
+
+    def loss_streak(self, mode="live") -> int:
+        return int(self.db.get_state(f"loss_streak:{mode}", "0") or 0)
+
+    def _update_streak(self, mode: str, pnls: list[float], symbol: str | None = None):
+        """Racha de pérdidas consecutivas (operaciones cerradas en orden). Al alcanzar el límite: bloqueo global."""
+        streak = self.loss_streak(mode)
+        for pnl in pnls:
+            streak = streak + 1 if pnl < 0 else 0
+        self.db.set_state(f"loss_streak:{mode}", str(streak))
+        if streak >= self.risk.max_consecutive_losses and not self.halted(mode):
+            msg = f"racha de {streak} pérdidas consecutivas ≥ {self.risk.max_consecutive_losses}"
+            self._set_flag(f"halted:{mode}", True, msg)
+            self.db.log_event("error", "risk", "limit_reached", f"{msg}: compras bloqueadas en todos los símbolos",
+                              symbol)
+
+    def _portfolio_state(self, mode: str, symbol: str, total_now: float, candle_day: str, candle_pnl: float) -> dict:
+        """Pérdida diaria del portafolio, drawdown diario y drawdown desde el máximo histórico.
+
+        - Pérdida diaria: suma, en el día, del resultado de la vela de cada símbolo contra SU cierre anterior
+          (`candle_pnl`), dividida por el patrimonio al inicio del día. Así, días sin el bot encendido no se
+          convierten en una falsa «pérdida diaria».
+        - Drawdown diario: caída desde el máximo del patrimonio total observado ese día (también con el ticker).
+        - Drawdown: caída desde el máximo histórico del patrimonio total."""
+        if self.db.get_state(f"day:{mode}") != candle_day:
+            start = sum(self.sleeve(mode, s)["last_equity"] for s in self.risk.symbols)
+            self.db.set_state(f"day:{mode}", candle_day)
+            self.db.set_state(f"day_start:{mode}", repr(float(start)))
+            self.db.set_state(f"day_pnl:{mode}", "0.0")
+            self.db.set_state(f"day_peak:{mode}", "")
+        start = float(self.db.get_state(f"day_start:{mode}") or total_now)
+        day_pnl = float(self.db.get_state(f"day_pnl:{mode}") or 0.0) + float(candle_pnl)
+        day_peak = max(float(self.db.get_state(f"day_peak:{mode}") or total_now), total_now)
+        peak = max(float(self.db.get_state(f"peak_equity:{mode}") or self.risk.initial_capital), total_now)
+        self.db.set_state(f"day_pnl:{mode}", repr(day_pnl))
+        self.db.set_state(f"day_peak:{mode}", repr(float(day_peak)))
+        self.db.set_state(f"peak_equity:{mode}", repr(float(peak)))
+        return {"portfolio_day_loss": max(0.0, -day_pnl / start) if start > 0 else 0.0,
+                "daily_drawdown": max(0.0, (day_peak - total_now) / day_peak) if day_peak > 0 else 0.0,
+                "drawdown": max(0.0, (peak - total_now) / peak) if peak > 0 else 0.0}
+
+    def _open_positions(self, mode: str, exclude: str) -> int:
+        n = 0
+        for s in self.risk.symbols:
+            if s == exclude:
+                continue
+            busy = self.sleeve(mode, s)["qty"] > 0 or any(
+                o["kind"] == "entry" for o in self.db.open_paper_orders(mode, s))
+            n += 1 if busy else 0
+        return n
+
+    def kill(self, mode="live", reason="kill switch manual") -> dict:
+        """Bloquea todas las entradas y cancela las entradas pendientes; los brackets protectores siguen activos."""
+        self._set_flag(f"kill:{mode}", True, reason)
+        now_ms = int(self._clock() * 1000)
+        canceled = 0
+        for symbol in self.risk.symbols:
+            orders = self.db.open_paper_orders(mode, symbol)
+            out = X.cancel_pending_entries(orders, "kill switch", now_ms)
+            if out.changed:
+                s = self.sleeve(mode, symbol)
+                self.db.record_order_changes(mode, symbol, list(out.changed.values()), [], s, None, now_ms)
+                canceled += len(out.changed)
+        self.db.log_event("error", "risk", "kill_switch", f"Kill switch activado ({reason}); "
+                          f"{canceled} entrada(s) pendiente(s) cancelada(s); SL/TP siguen activos")
+        return {"kill": True, "entradas_canceladas": canceled}
+
+    def rearm(self, mode="live") -> dict:
+        """Rearme manual explícito: quita el kill switch, los bloqueos global y por símbolo, y reinicia la racha."""
+        self._set_flag(f"kill:{mode}", False)
+        self._set_flag(f"halted:{mode}", False)
+        for s in self.risk.symbols:
+            self._set_flag(f"halted:{mode}:{s}", False)
+        self.db.set_state(f"loss_streak:{mode}", "0")
+        self.db.log_event("info", "risk", "rearm", f"Rearme manual ({mode}): bloqueos y racha reiniciados")
+        return {"rearmado": True}
+
+    def risk_status(self, mode="live") -> dict:
+        """Cada límite con su valor actual y su tope (GET /api/risk/status)."""
+        total = sum(self.sleeve(mode, s)["cash"] + self.sleeve(mode, s)["qty"] * (self._mark(mode, s)
+                    or self.sleeve(mode, s)["last_price"]) for s in self.risk.symbols)
+        start = float(self.db.get_state(f"day_start:{mode}") or total)
+        day_pnl = float(self.db.get_state(f"day_pnl:{mode}") or 0.0)
+        day_peak = max(float(self.db.get_state(f"day_peak:{mode}") or total), total)
+        peak = max(float(self.db.get_state(f"peak_equity:{mode}") or self.risk.initial_capital), total)
+        r = self.risk
+        lim = lambda v, cap: {"valor": v, "tope": cap, "alcanzado": v >= cap}
+        return {
+            "mode": mode,
+            "kill_switch": self._flag_info(f"kill:{mode}"),
+            "bloqueo_global": self._flag_info(f"halted:{mode}"),
+            "bloqueo_por_simbolo": {s: self._flag_info(f"halted:{mode}:{s}") for s in r.symbols},
+            "limites": {
+                "perdida_diaria_portafolio": lim(max(0.0, -day_pnl / start) if start else 0.0,
+                                                  r.max_daily_loss_portfolio),
+                "drawdown_diario": lim(max(0.0, (day_peak - total) / day_peak) if day_peak else 0.0, r.max_daily_drawdown),
+                "drawdown_maximo": lim(max(0.0, (peak - total) / peak) if peak else 0.0, r.max_drawdown),
+                "racha_perdidas": lim(self.loss_streak(mode), r.max_consecutive_losses),
+                "posiciones_abiertas": lim(self._open_positions(mode, exclude=""), r.max_open_positions),
+                "perdida_diaria_simbolo": {"tope": r.max_daily_loss},
+            },
+            "patrimonio_total": total,
+        }
 
     def start(self):
-        self.db.set_state("halted:live", "0")
+        # Iniciar NO desbloquea: un límite de riesgo o el kill switch solo se quitan con un rearme explícito (WP-6).
         self.set_status("running", "")
         self.db.log_event("info", "agent", "start", "Agente iniciado por el usuario")
         with self._loop_lock:
@@ -198,13 +316,19 @@ class Agent:
         day_loss = max(0.0, (eq_prev - eq_start_mark) / eq_prev) if eq_prev > 0 else 0.0
         eq_mark = broker.equity(last.close)
         total_eq, expo = self._portfolio(mode, symbol, eq_mark, broker.qty * last.close)
+        port = self._portfolio_state(mode, symbol, total_eq, date, eq_mark - eq_prev)
         ctx = RiskContext(symbol=symbol, action=proposed, running=(mode == "replay" or self.status == "running"),
                           halted=self.halted(mode), data_age_hours=(now_ms - last.close_time) / HOUR_MS,
                           has_position=has_pos, cash=broker.cash, total_equity=total_eq, total_exposure=expo,
-                          day_loss=day_loss)
+                          day_loss=day_loss, symbol_halted=self.halted(mode, symbol),
+                          kill_switch=self.kill_switch_on(mode), open_positions=self._open_positions(mode, symbol),
+                          loss_streak=self.loss_streak(mode), **port)
         verdict = evaluate(self.risk, ctx)
         if verdict.trigger_halt:
-            self.db.set_state(f"halted:{mode}", "1")
+            self._set_flag(f"halted:{mode}", True, "; ".join(limit_breaches(self.risk, ctx)[0]))
+            self.db.log_event("error", "risk", "limit_reached", verdict.reason, symbol)
+        if verdict.trigger_symbol_halt:
+            self._set_flag(f"halted:{mode}:{symbol}", True, f"pérdida diaria de {symbol} {day_loss:.2%}")
             self.db.log_event("error", "risk", "limit_reached", verdict.reason, symbol)
 
         final_action, risk_status, risk_reason = verdict.action, verdict.status, verdict.reason
@@ -256,6 +380,8 @@ class Agent:
         if not self.db.record_step(mode, symbol, last.open_time, decision, None, eq_row, new_sleeve,
                                    orders=fill_rows, extra=persist_orders):
             return {"symbol": symbol, "skipped": "duplicado"}
+        self._update_streak(mode, [r["pnl"] for r in fill_rows if r["side"] == "sell" and r["status"] == "executed"
+                                   and r.get("pnl") is not None], symbol)
         return {"symbol": symbol, **decision}
 
     def _sizer(self, mode, before_open_time, equity, cash, exposure_room, approved_cap):
@@ -338,8 +464,9 @@ class Agent:
         ns = dict(cash=broker.cash, qty=broker.qty, entry_cost=broker.entry_cost, last_equity=s["last_equity"],
                   last_price=s["last_price"], **pos)
         eq = dict(cash=broker.cash, qty=broker.qty, price=price, equity=broker.equity(price))
-        self.db.record_order_changes(mode, symbol, list(out.changed.values()), [self._fill_row(*f) for f in out.fills],
-                                     ns, eq, now_ms)
+        rows = [self._fill_row(*f) for f in out.fills]
+        self.db.record_order_changes(mode, symbol, list(out.changed.values()), rows, ns, eq, now_ms)
+        self._update_streak(mode, [r["pnl"] for r in rows if r["side"] == "sell" and r.get("pnl") is not None], symbol)
         msg = (f"{symbol}: salida por {out.exit_reason} a {out.fills[0][0].price:.6g}" if out.fills
                else f"{symbol}: órdenes actualizadas")
         self.db.log_event("info", "paper", out.exit_reason or "order_update", msg, symbol)
@@ -402,7 +529,9 @@ class Agent:
         syms = symbols or self.risk.symbols
         if reset:
             self.db.reset_mode(mode)
-            self.db.set_state(f"halted:{mode}", "0")
+            self.rearm(mode)                           # el replay empieza limpio (modo separado del vivo)
+            for k in ("day", "day_start", "day_peak", "peak_equity"):
+                self.db.set_state(f"{k}:{mode}", "")
         data = {s: self.mexc.closed_candles(s, limit=steps + MIN_HISTORY) for s in syms}
         records, error = [], None
         n = min(len(v) for v in data.values())
@@ -446,6 +575,8 @@ class Agent:
             eq = dict(cash=broker.cash, qty=broker.qty, price=price, equity=ns["last_equity"])
             rows = [self._fill_row(*f) for f in out.fills]
             self.db.record_order_changes(mode, symbol, list(out.changed.values()), rows, ns, eq, now_ms)
+            self._update_streak(mode, [r["pnl"] for r in rows if r["side"] == "sell" and r.get("pnl") is not None],
+                                symbol)
             if mode == "live":                         # el replay usa precios históricos, no de mercado
                 self._set_mark(mode, symbol, price)
             self.db.log_event("info", "agent", "liquidate", f"{symbol}: posición liquidada a {price:.6g}", symbol)

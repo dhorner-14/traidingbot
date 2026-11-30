@@ -41,6 +41,14 @@ class RiskUpdate(BaseModel):
     cost_profile: Literal["protocolo", "academico", "mexc_verificar"] | None = None
 
 
+class RearmBody(BaseModel):
+    confirm: str = Field(description='Debe ser exactamente "REARMAR" (confirmación explícita)')
+
+
+class KillBody(BaseModel):
+    reason: str = Field("kill switch manual", max_length=200)
+
+
 class ChatMessage(BaseModel):
     role: Literal["system", "user", "assistant"]
     content: str = Field(max_length=4000)
@@ -146,6 +154,21 @@ def create_app(settings: Settings | None = None, agent: Agent | None = None, db:
     def stop():
         agent.stop()
         return {"status": agent.status, "nota": "Detener NO liquida posiciones; usa /api/liquidate si quieres cerrarlas."}
+
+    @app.post("/api/kill", dependencies=auth)
+    def kill(mode: str = "live", body: KillBody | None = None):
+        """Bloquea todas las entradas y cancela las pendientes; los SL/TP protectores siguen activos."""
+        return agent.kill(check_mode(mode), (body or KillBody()).reason)
+
+    @app.post("/api/rearm", dependencies=auth)
+    def rearm(body: RearmBody, mode: str = "live"):
+        if body.confirm != "REARMAR":
+            raise HTTPException(422, 'Para rearmar envía {"confirm": "REARMAR"}: es una acción explícita.')
+        return agent.rearm(check_mode(mode))
+
+    @app.get("/api/risk/status", dependencies=auth)
+    def risk_status(mode: str = "live"):
+        return agent.risk_status(check_mode(mode))
 
     @app.post("/api/liquidate", dependencies=auth)
     def liquidate(mode: str = "live"):

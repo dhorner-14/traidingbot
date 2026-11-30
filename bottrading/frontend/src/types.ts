@@ -80,3 +80,14 @@ export interface Metrics {
   costos: { comisiones: number; spread: number; deslizamiento: number; total: number };
   equilibrio?: { acierto_equilibrio: number | null; acierto_observado: number | null; costo_ida_vuelta: number; n: number };
 }
+
+export interface Flag { activo: boolean; motivo: string; desde: string }
+export interface Limit { valor: number; tope: number; alcanzado: boolean }
+export interface RiskStatus {
+  mode: Mode;
+  kill_switch: Flag;
+  bloqueo_global: Flag;
+  bloqueo_por_simbolo: Record<string, Flag>;
+  limites: Record<string, Limit> & { perdida_diaria_simbolo: { tope: number } };
+  patrimonio_total: number;
+}
