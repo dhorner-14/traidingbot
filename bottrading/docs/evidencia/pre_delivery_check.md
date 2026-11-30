@@ -1,6 +1,6 @@
 # Verificación previa a la entrega
 
-Generado por `scripts/pre_delivery_check.py` el 2026-11-30T04:11:14+00:00 (commit `22c7228`). Resultado: **sin fallos**.
+Generado por `scripts/pre_delivery_check.py` el 2026-11-30T04:48:14+00:00 (commit `67d0e49`). Resultado: **sin fallos**.
 
 ## 1. Matriz de evidencia
 
@@ -70,7 +70,7 @@ Generado por `scripts/pre_delivery_check.py` el 2026-11-30T04:11:14+00:00 (commi
 
 | Estado | Suite |
 |---|---|
-| ✅ | backend: `pytest -q` → 310 passed, 2 warnings in 16.15s |
+| ✅ | backend: `pytest -q` → 310 passed, 2 warnings in 15.77s |
 | ✅ | escaneo de secretos y rutas de trading real (`scripts/scan_secrets.py`) |
 | ⏭️ | frontend omitido (`--skip-frontend`) |
 

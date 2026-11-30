@@ -145,6 +145,28 @@ def main():
     base = next(r for r in cal["estrategia"]["filas"] if r["partida"])
     for k in ("VA", "F1", "F2", "F3", "F4"):
         L.append(f"| {k} | {fmt(base[k]['sharpe'])} | {base[k]['operaciones']} |")
+    # Acierto (operaciones ganadoras, netas de costos) fuera de muestra, por periodo y total, con IC 95 % de Wilson
+    L += ["", "### Acierto fuera de muestra (operaciones ganadoras, netas de costos)", "",
+          "VA y las pruebas de los 4 pliegues walk-forward de TR, con la estrategia congelada. Las ganadoras se derivan "
+          "del acierto y del número de operaciones de cada periodo en `docs/evidencia/calibracion.json`.", "",
+          "| Periodo | Ganadoras / cerradas | Acierto | IC 95 % (Wilson) |", "|---|---|---|---|"]
+    tot_w = tot_n = 0
+    for k in ("VA", "F1", "F2", "F3", "F4"):
+        n = int(base[k]["operaciones"])
+        if n == 0:
+            L.append(f"| {k} | 0 / 0 | — | sin operaciones |")
+            continue
+        w = round((base[k]["acierto_pct"] or 0) / 100 * n)
+        tot_w, tot_n = tot_w + w, tot_n + n
+        ci = M.wilson_interval(w, n)
+        L.append(f"| {k} | {w} / {n} | {w / n:.1%} | {fmt(ci) if ci else '—'} |")
+    ci = M.wilson_interval(tot_w, tot_n) if tot_n else None
+    L.append(f"| **Total** | **{tot_w} / {tot_n}** | **{tot_w / tot_n:.1%}** | **{fmt(ci) if ci else '—'}** |" if tot_n
+             else "| **Total** | 0 / 0 | — | — |")
+    if tot_n and ci:
+        L += ["", f"La cota inferior del intervalo total ({ci[0]:.1%}) indica el acierto mínimo plausible fuera de muestra. "
+              f"Ser rentable exige además superar el acierto de equilibrio (sección 4): en un pliegue con acierto "
+              f"inferior a ese umbral la estrategia pierde aunque gane una parte de sus operaciones."]
     L += ["", "## 6. Rendimiento por régimen (VA, modelo del protocolo; de `docs/evidencia/lineas_base.json`)", "",
           "| Régimen | Días·par | Rend. diario medio del activo | Operaciones | Rend. medio por operación |", "|---|---|---|---|---|"]
     va = next(r for r in lb["resultados"] if r["periodo"] == "VA")

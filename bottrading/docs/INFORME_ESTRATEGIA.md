@@ -1,6 +1,6 @@
 # Informe de la estrategia (entregable nº 3)
 
-Generado por `scripts/build_strategy_report.py` el 2026-11-30 (commit `328784a`). Las tablas salen de la configuración congelada y de corridas con el mismo `Agent` del bot; no se escribieron a mano. Detalle y justificación: `docs/ESTRATEGIA.md`, `docs/RIESGO.md`, `docs/TAMANO.md`, `docs/COSTOS.md`, `docs/MODELO.md`.
+Generado por `scripts/build_strategy_report.py` el 2026-11-30 (commit `67d0e49`). Las tablas salen de la configuración congelada y de corridas con el mismo `Agent` del bot; no se escribieron a mano. Detalle y justificación: `docs/ESTRATEGIA.md`, `docs/RIESGO.md`, `docs/TAMANO.md`, `docs/COSTOS.md`, `docs/MODELO.md`.
 
 ## 1. Tesis
 
@@ -61,6 +61,21 @@ Perfil principal `academico`: maker 0.10%, taker 0.10%, medio spread 2 pb y desl
 | F2 | — | 0 |
 | F3 | — | 0 |
 | F4 | -2.34 | 8 |
+
+### Acierto fuera de muestra (operaciones ganadoras, netas de costos)
+
+VA y las pruebas de los 4 pliegues walk-forward de TR, con la estrategia congelada. Las ganadoras se derivan del acierto y del número de operaciones de cada periodo en `docs/evidencia/calibracion.json`.
+
+| Periodo | Ganadoras / cerradas | Acierto | IC 95 % (Wilson) |
+|---|---|---|---|
+| VA | 6 / 11 | 54.5% | [28.0 %, 78.7 %] |
+| F1 | 2 / 2 | 100.0% | [34.2 %, 100.0 %] |
+| F2 | 0 / 0 | — | sin operaciones |
+| F3 | 0 / 0 | — | sin operaciones |
+| F4 | 2 / 8 | 25.0% | [7.1 %, 59.1 %] |
+| **Total** | **10 / 21** | **47.6%** | **[28.3 %, 67.6 %]** |
+
+La cota inferior del intervalo total (28.3%) indica el acierto mínimo plausible fuera de muestra. Ser rentable exige además superar el acierto de equilibrio (sección 4): en un pliegue con acierto inferior a ese umbral la estrategia pierde aunque gane una parte de sus operaciones.
 
 ## 6. Rendimiento por régimen (VA, modelo del protocolo; de `docs/evidencia/lineas_base.json`)
 
