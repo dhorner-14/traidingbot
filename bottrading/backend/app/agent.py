@@ -296,6 +296,7 @@ class Agent:
 
         llm_action = llm_reason = None
         latency = None
+        prompt_refs = None
         proposed, forced_reason = rule_action, None
         if strategy == "llm":
             snapshot = {
@@ -316,6 +317,7 @@ class Agent:
             }
             t0 = perf_counter()
             try:
+                prompt_refs = getattr(self.llm, "prompt_refs", lambda names: None)(["propuesta"])
                 prop = self.llm.propose(snapshot, symbol, date, self.risk.symbols)
                 llm_action, llm_reason, proposed = prop.accion, prop.justificacion, prop.accion
             except InvalidLLMResponse as exc:          # propuesta rechazada: no se opera ese día
@@ -392,7 +394,8 @@ class Agent:
                         entry_order_type=plan.order_type if plan else None, exit_reason=exit_reason,
                         sizing_method=(plan.sizing or {}).get("method") if plan else None,
                         sizing_detail=json.dumps(plan.sizing, ensure_ascii=False) if plan and plan.sizing else None,
-                        entry_conditions=json.dumps(cond, ensure_ascii=False), regime=reg["tendencia"] + "/" + reg["volatilidad"])
+                        entry_conditions=json.dumps(cond, ensure_ascii=False), regime=reg["tendencia"] + "/" + reg["volatilidad"],
+                        prompt_versions=json.dumps(prompt_refs, ensure_ascii=False) if prompt_refs else None)
         eq_row = dict(cash=broker.cash, qty=broker.qty, price=last.close, equity=new_sleeve["last_equity"])
         fill_rows = [self._fill_row(*f) for f in fills]
 

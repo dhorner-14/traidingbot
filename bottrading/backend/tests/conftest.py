@@ -69,6 +69,9 @@ class FakeLLM:
         accion = self.action or ("comprar" if snapshot["senal_modelo"] == "comprar" else "mantener")
         return Proposal(accion=accion, simbolo=symbol, fecha_vela=candle_date, justificacion="prueba")
 
+    def prompt_refs(self, names):
+        return [{"nombre": n, "version": 1, "sha256": "fake"} for n in names]
+
     def chat_raw(self, messages):
         if self.error:
             raise self.error
