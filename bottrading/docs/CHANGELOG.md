@@ -145,3 +145,19 @@ de la rúbrica sube.
   por defecto (las pruebas de mecánica usan señales controladas) y los enciende con `filters=True`.
 - **Rúbrica:** criterio 5, Tesis, Entry, Long y Short → nivel 4 (la tabla por régimen con muestra suficiente llega
   con los pliegues del WP-8/11A).
+
+## WP-8 · Datos limpios, objetivo, etiquetas y walk-forward con separación
+
+- **Qué cambió:** nuevo `backend/app/dataset.py`: tabla de limpieza (duplicados, huecos, OHLC incoherente, volumen
+  cero, atípicos, cambio de hora de apertura 16:00 → 00:00 UTC) con el tratamiento de cada problema; 28 variables solo
+  con el pasado (20 rezagos + 8 técnicas del WP-2); etiqueta `tp_antes_que_sl` resuelta con `execution.plan_entry` y
+  `execution.on_bar` (el mismo motor del bot), conservando `y` del protocolo; `GAP_DIAS = max(LAGS, max_hold_days) = 20`
+  de purga al final de TR y de VA; 4 pliegues expansivos dentro de TR con verificación automática de no traslape y
+  escalador por pliegue. `scripts/build_dataset.py` genera `data/processed/*_dataset_v2.csv` (solo TR y VA),
+  `outputs/limpieza.csv`, `outputs/pliegues.csv`, `docs/evidencia/limpieza.json` y `etiquetas.json`, y agrega a
+  `outputs/experimentos.csv` el Brier de la tasa base por pliegue. Notebook `notebooks/02_modelos.ipynb`, generado
+  por `scripts/make_notebook_02.py` y ejecutado. `docs/MODELO.md`.
+- **Resultado:** etiqueta desbalanceada (≈ 18 % de TP en TR, ≈ 15 % en VA). TE no se cargó.
+- **Pruebas:** `tests/test_dataset.py` (TP primero, SL primero, misma vela = SL, salida por tiempo, sin resolver, uso
+  del motor del bot, variables sin futuro, pliegues con hueco y sin traslape, purga, escalador por pliegue, limpieza).
+- **Rúbrica:** criterio 3, Datos, objetivo y validación → nivel 4.
