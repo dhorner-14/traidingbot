@@ -127,6 +127,36 @@ candidato del WP-9 (los candidatos usan la etiqueta `tp_antes_que_sl`). TE se to
    mismo walk-forward, se crea una versión nueva y se corre 30 días en sombra (Paper, sin reemplazar la versión
    activa) antes de activarla.
 
+### Enmienda 1 — 2026-11-30, antes de entrenar cualquier candidato del WP-9
+
+Precisa detalles que el pre-registro dejó abiertos. Se commitea sola, antes de la primera corrida del WP-9.
+
+- **Un modelo para los 4 pares** (datos apilados), con las 28 variables del WP-8. Todas son relativas (rendimientos,
+  distancias, %b, ATR/precio), así que no dependen de la escala de precio. Motivo: con un modelo por par, el primer
+  pliegue tendría solo unas 600 filas.
+- **Pliegues del modelo apilado:** se usan las fechas de `outputs/pliegues.csv` del primer par. Cada fila de
+  cualquier par cae en entrenamiento, purga o prueba según su fecha de emisión.
+- **Hiperparámetros fijos, no se ajustan:**
+  - Regresión logística L2 con C = 1, sobre variables escaladas.
+  - `HistGradientBoostingClassifier` con max_depth 3, learning_rate 0.05, max_iter 200, l2 1.0 y
+    min_samples_leaf 50.
+  - MLP: Dense(32, relu), Dropout(0.2), Dense(16, relu), salida sigmoide.
+  - LSTM: LSTM(16) sobre la secuencia de los 20 rezagos y Dense(16) sobre las 8 técnicas. Las dos ramas se
+    concatenan y siguen Dense(16) y la salida sigmoide.
+  - Las dos redes usan Adam 1e-3, lotes de 64 y hasta 100 épocas, con *early stopping* (paciencia 10) sobre el
+    último 15 % del entrenamiento, en orden temporal. Se entrenan con las semillas 42, 7 y 2026.
+- **Métricas:**
+  - Exactitud con umbral 0.5.
+  - «Brier medio» = media de las 5 evaluaciones (4 pruebas de pliegue + VA). Su error estándar = desviación estándar
+    de esas 5 / √5.
+  - Error estándar del PnL en VA: *block bootstrap* (bloques de 10 días, 2 000 remuestreos) de los rendimientos
+    diarios del patrimonio total.
+- **Umbral común para el PnL del WP-9:** `p_min` = 0.30 para todos los candidatos (centro de la grilla del WP-10).
+  El valor definitivo se elige en el WP-10 con la regla 8.
+- **Backtest:** las probabilidades de VA de cada candidato salen del modelo entrenado solo con TR (sin la purga) y
+  pasan al mismo `Agent` (estrategia y riesgo de `config/`, perfil `academico`). Las redes se entrenan en Colab, que
+  exporta sus probabilidades. Así el backtest local es idéntico para todos y no necesita TensorFlow.
+
 ## Resultados de las líneas base (WP-11A)
 
 <!-- LINEAS_BASE:INICIO -->
