@@ -131,3 +131,7 @@ th { color: var(--muted); font-weight: 500; font-size: .82rem; }
 
 .llm-ok { color: var(--good, #1a7f37); font-weight: 600; }
 .llm-down { color: var(--bad, #b42318); font-weight: 600; }
+.pipeline { margin: 0.5rem 0 0.75rem 1.2rem; padding: 0; line-height: 1.5; }
+.vote.confirmar { color: #1a7f37; font-weight: 600; }
+.vote.vetar { color: #b42318; font-weight: 600; }
+.vote.abstener { color: #6b6b6b; }

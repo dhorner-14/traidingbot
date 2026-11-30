@@ -184,3 +184,42 @@ def test_llm_health_endpoint(api):
     agent.llm = OllamaClient(session=Down())
     h = c.get("/api/llm/health", headers=H).json()
     assert h["disponible"] is False and h["error"] == "ConnectionError"
+
+
+def test_decision_with_agent_conflict_is_fully_reconstructed(api):
+    """WP-16: una decisión con conflicto entre agentes se reconstruye completa desde la API."""
+    from app.council import Council, CouncilConfig
+    c, agent, db = api
+    llm = FakeLLM(votes={"tecnico": ("confirmar", 0.9), "riesgo": ("vetar", 0.4), "regimen": ("confirmar", 0.5)})
+    agent.llm, agent.council, agent.use_llm = llm, Council(llm, CouncilConfig()), True
+    agent.start(); agent._stop_evt.set()
+    agent.run_live_cycle()
+    did = db.decisions("live", "BTCUSDT", 1)[0]["id"]
+    d = c.get(f"/api/decisions/{did}", headers=H).json()
+    tr = d["agent_trace"]
+    assert [x["paso"] for x in tr["pipeline"]] == ["modelo", "estrategia", "riesgo", "plan", "consejo", "ejecucion"]
+    assert [a["agente"] for a in tr["agentes"]] == ["tecnico", "riesgo", "regimen", "sentimiento"]
+    for a in tr["agentes"]:
+        assert {"voto", "confianza", "razon", "peso", "latencia_ms", "prompt"} <= set(a)
+    co = tr["coordinacion"]
+    sign = {"confirmar": 1, "vetar": -1, "abstener": 0}
+    w = co["pesos"]
+    assert co["score"] == pytest.approx(sum(w[a["agente"]] * a["confianza"] * sign[a["voto"]] for a in tr["agentes"]))
+    assert co["conflictos"] and co["acuerdo"] == "con conflicto" and co["formula"].startswith("score")
+    assert co["confirma"] and d["final_action"] == "comprar" and d["ordenes"]
+    assert tr["pipeline"][2]["estado"] == "ok" and d["decision_source"] == "consejo"
+    assert isinstance(d["prompt_versions"], list) and isinstance(d["entry_conditions"], dict)
+
+
+def test_every_decision_trace_is_valid_json(api):
+    import json
+    c, agent, db = api
+    agent.start(); agent._stop_evt.set()
+    agent.run_live_cycle()
+    rows = db.decisions("live", None, 100)
+    assert rows
+    for r in rows:
+        tr = json.loads(r["agent_trace"])
+        assert tr["version"] == 1 and tr["pipeline"][0]["paso"] == "modelo" and tr["origen"] == r["decision_source"]
+    assert c.get("/api/decisions/999999", headers=H).status_code == 404
+    assert c.get(f"/api/decisions/{rows[0]['id']}").status_code == 401
