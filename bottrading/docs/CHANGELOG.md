@@ -129,3 +129,19 @@ de la rúbrica sube.
   rearme, cancelación de pendientes con brackets intactos, días sin el bot, API con confirmación). Se actualizaron
   `test_core` y `test_agent` porque la pérdida de un par ahora bloquea ese par (no todos).
 - **Rúbrica:** criterio 2, Gestión de riesgo → nivel 4.
+
+## WP-7 · Estrategia: tesis, Entry, Long y Short
+
+- **Qué cambió:** nuevo `strategy.py`: condiciones de entrada objetivas (señal del modelo, cierre sobre SMA20 y SMA50,
+  ATR/precio bajo su percentil 80 de 100 velas) que devuelven cumplidas/incumplidas, y clasificador de régimen
+  (tendencia alcista/bajista/lateral × volatilidad alta/normal). Se guardan en cada decisión (`entry_conditions`,
+  `regime`; migración 5) y el LLM las recibe como datos, pero no puede saltarlas. Sección `entry_filters` en
+  `strategy.yaml`. `MIN_HISTORY` sube a 120 velas. `docs/ESTRATEGIA.md` con tesis por régimen, Entry, Long completo y
+  justificación de solo long.
+- **Resultado (VA, por código):** solo 4 operaciones en un año bajista, −0.72 % (comprar y mantener −24.5 %). Se
+  declara que la muestra no basta para afirmar ventaja.
+- **Pruebas:** `tests/test_strategy.py` (tendencia ordenada, sin señal, bajista, pico de volatilidad, filtros
+  apagados, lateral, el LLM no salta las condiciones, sin ruta de cortos). El fixture `make_agent` apaga los filtros
+  por defecto (las pruebas de mecánica usan señales controladas) y los enciende con `filters=True`.
+- **Rúbrica:** criterio 5, Tesis, Entry, Long y Short → nivel 4 (la tabla por régimen con muestra suficiente llega
+  con los pliegues del WP-8/11A).

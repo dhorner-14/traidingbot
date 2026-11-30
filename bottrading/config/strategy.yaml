@@ -15,3 +15,11 @@ entry_order_type: market
 entry_limit_offset_atr: 0.25
 entry_expiry_hours: 24
 fill_participation: 0.10      # fracción máxima del volumen de la vela que puede llenar una orden de entrada
+# Condiciones de entrada (WP-7, tesis en docs/ESTRATEGIA.md). Todas deben cumplirse además de la señal del modelo.
+entry_filters:
+  enabled: true
+  sma_fast: 20                # cierre > SMA20
+  sma_slow: 50                # cierre > SMA50 (tendencia de fondo)
+  vol_percentile_max: 0.80    # ATR14/precio por debajo de su percentil 80 ...
+  vol_lookback: 100           # ... de las últimas 100 velas
+  atr_period: 14

@@ -1,9 +1,80 @@
-# Estrategia: reglas de entrada, salida y ejecución
+# Estrategia: tesis, entrada, salida y ejecución
 
-> Las secciones de tesis, condiciones de entrada por régimen y justificación de solo long se completan en el WP-7.
-> Este documento ya describe las reglas de ejecución del WP-4, que el bot aplica igual en vivo, en la repetición y en
-> el backtest. Código: `backend/app/execution.py`; parámetros: `config/strategy.yaml`; pruebas:
-> `backend/tests/test_execution.py`.
+Código: `backend/app/strategy.py` (condiciones y régimen), `backend/app/execution.py` (órdenes), `sizing.py`
+(tamaño) y `risk.py` (límites). Parámetros: `config/strategy.yaml` y `config/risk.yaml`. Pruebas:
+`backend/tests/test_strategy.py`, `test_execution.py`, `test_sizing.py`, `test_risk_v2.py`. Las mismas reglas se
+aplican en vivo (Paper), en la repetición y en el backtest.
+
+## Tesis
+
+**Seguimiento de tendencia con confirmación, solo long.** El modelo estima el rendimiento del día siguiente; una
+señal suya solo se opera cuando el mercado ya está en una tendencia alcista ordenada y la volatilidad no está en un
+pico. La idea es que el modelo, por sí solo, tiene poca capacidad predictiva (en VA la regresión lineal es un poco
+peor que pronosticar cero), y que su ventaja, si existe, se concentra en tendencias, donde los movimientos siguientes
+tienden a continuar.
+
+| Régimen | ¿Funciona? | Por qué |
+|---|---|---|
+| Tendencia alcista con volatilidad normal | Es donde se espera ventaja | Las continuaciones son más probables y el SL por ATR queda a una distancia razonable. |
+| Mercado lateral | No: cruces falsos (*whipsaw*) | El precio cruza las medias una y otra vez; cada cruce paga costos. El filtro de tendencia lo evita en parte. |
+| Picos de volatilidad | No | El SL por ATR queda muy lejos (tamaño pequeño por la regla de riesgo) y los huecos atraviesan el SL. Se filtra. |
+| Tendencia bajista | No se opera | Solo long: la estrategia queda en efectivo. |
+
+**Evidencia por régimen:** el clasificador (`strategy.regime`) se guarda en cada decisión (`decisions.regime`) y el
+backtest del WP-11A genera la tabla de rendimiento por régimen en VA. Con los valores de partida, en VA (26 dic 2024 –
+5 dic 2025, un año bajista: comprar y mantener −24.5 %) la estrategia completa hizo **solo 4 operaciones** y terminó
+en −0.72 % (`docs/COSTOS.md`). Eso confirma que el filtro deja al bot en efectivo en tendencia bajista, pero **4
+operaciones no bastan para afirmar que la estrategia tiene ventaja**: hacen falta los pliegues walk-forward del WP-8
+para tener muestra.
+
+## Entry (condiciones objetivas)
+
+Se entra largo solo si se cumplen **todas** (`strategy.entry_conditions`, guardadas en cada decisión como
+cumplidas/incumplidas):
+
+1. Señal del modelo: pronóstico > `delta` (con el contrato v2 del WP-10: probabilidad calibrada ≥ `p_min`).
+2. Cierre > SMA20 y cierre > SMA50 (tendencia de fondo alcista).
+3. Volatilidad relativa (ATR14/precio) por debajo de su **percentil 80** de las últimas 100 velas.
+4. Sin posición ni entrada pendiente en el par; límites de riesgo sin bloqueo; RR neto ≥ 1 (WP-4).
+
+**Zona y tipo de orden:** orden de mercado al precio actual (≈ apertura de la vela siguiente) por defecto, o límite
+en `cierre − 0.25·ATR` con vencimiento de 24 h (ver «Tipo de orden de entrada» más abajo). **Invalidación de la
+entrada pendiente:** un cierre diario bajo el nivel del SL antes de llenarse la cancela.
+
+Las condiciones son reglas deterministas: aunque el LLM proponga comprar, si alguna no se cumple no hay entrada
+(prueba `test_agent_stores_conditions_and_llm_cannot_skip_them`).
+
+**Umbrales:** SMA20/SMA50, percentil 80, 1.5/3 ATR y `delta` son **puntos de partida**. Se eligen entre candidatos
+predefinidos con VA o walk-forward dentro de TR (WP-11A), se congelan y se documentan aquí con la tabla que los
+respalda. TE no interviene (`docs/REGISTRO_TE.md`).
+
+## Long (operación completa)
+
+| Elemento | Regla |
+|---|---|
+| Señal | Pronóstico del modelo > `delta` |
+| Confirmación | Tendencia (SMA20, SMA50) y volatilidad bajo su percentil 80 |
+| Stop loss | 1.5·ATR14 bajo la entrada (o mínimo de 10 velas − 1 tick): es el **invalidador** de la tesis |
+| Take profit | 3·ATR14 sobre la entrada (RR bruto 2; neto ≥ 1 exigido) |
+| Tamaño | Riesgo fijo 1 % del patrimonio de la bolsa; Kelly fraccional desde 30 operaciones (`docs/TAMANO.md`) |
+| Tiempo máximo | 10 días |
+| Salida por señal | Si el modelo deja de dar señal, se vende a mercado |
+
+## Short: por qué solo long
+
+El bot **no vende en corto**, y es una decisión de diseño, no una omisión:
+
+- **Mercado:** opera el spot de MEXC, donde vender en corto no es posible sin pedir prestado el activo (margen) o usar
+  futuros, que son otro producto.
+- **Protocolo del curso:** prohíbe apalancamiento y ventas en corto en el agente.
+- **Costos y riesgos que tendría un corto:** interés del préstamo o *funding* de los perpetuos (puede ser alto y
+  cambia cada 8 h), riesgo de liquidación por margen, pérdida teóricamente ilimitada y *short squeeze* en criptos de
+  menor capitalización (ADA, SOL). Nada de eso está en el modelo de costos, así que un backtest de cortos con estos
+  datos sería optimista.
+- **Consecuencia aceptada:** en tendencias bajistas la estrategia solo puede quedar en efectivo (preservar capital).
+
+El código no tiene ruta de venta en corto: vender sin posición se rechaza en el riesgo y en el simulador (prueba
+`test_no_short_selling_path_exists`).
 
 ## Antes de entrar: plan completo o no hay orden
 

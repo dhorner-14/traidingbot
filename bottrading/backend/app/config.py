@@ -38,6 +38,11 @@ class StrategyConfig:
     entry_limit_offset_atr: float = 0.25
     entry_expiry_hours: float = 24
     fill_participation: float = 0.10
+    entry_filters: dict = field(default_factory=dict)      # WP-7: ver strategy.EntryFilters
+
+    def filters(self):
+        from .strategy import EntryFilters
+        return EntryFilters(**(self.entry_filters or {}))
 
     def validate(self):
         if self.sl_mode not in ("atr", "swing"):
@@ -56,6 +61,13 @@ class StrategyConfig:
             raise ConfigError("strategy.yaml: fill_participation debe estar en (0, 1].")
         if self.entry_limit_offset_atr < 0:
             raise ConfigError("strategy.yaml: entry_limit_offset_atr no puede ser negativo.")
+        try:
+            f = self.filters()
+        except TypeError as exc:
+            raise ConfigError(f"strategy.yaml: entry_filters inválido: {exc}") from exc
+        if not f.sma_fast < f.sma_slow or not 0 < f.vol_percentile_max <= 1 or f.vol_lookback < 10:
+            raise ConfigError("strategy.yaml: entry_filters requiere sma_fast < sma_slow, "
+                              "0 < vol_percentile_max ≤ 1 y vol_lookback ≥ 10.")
 
 
 def load_strategy(path: Path | None = None) -> StrategyConfig:
