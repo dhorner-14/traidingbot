@@ -16,7 +16,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 # Tablas que pertenecen a un modo (live/replay) y que `reset_mode` puede limpiar. La bitácora NO está aquí.
-MODE_TABLES = ["sleeves", "processed", "decisions", "orders", "equity", "paper_orders"]
+MODE_TABLES = ["sleeves", "processed", "decisions", "orders", "equity", "paper_orders", "agent_outcomes",
+               "agent_weights"]
 SLEEVE_FIELDS = ["cash", "qty", "entry_cost", "last_equity", "last_price", "sl_price", "tp_price", "entry_time",
                  "entry_atr", "oco_id", "invalidation_price", "entry_price"]
 PAPER_ORDER_FIELDS = ["order_id", "mode", "symbol", "kind", "type", "side", "status", "qty", "filled_qty",
@@ -104,6 +105,17 @@ MIGRATIONS: list[tuple[int, list[str]]] = [
     ]),
     (8, [                              # WP-16: traza completa por agente y recorrido del pipeline
         "ALTER TABLE decisions ADD COLUMN agent_trace TEXT",
+    ]),
+    (9, [                              # WP-17: resultados del consejo (reales y en sombra) e historial de pesos
+        """CREATE TABLE IF NOT EXISTS agent_outcomes (
+             id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT, mode TEXT NOT NULL, symbol TEXT NOT NULL,
+             decision_id INTEGER, candle_time INTEGER, created_ms INTEGER, votes TEXT, shadow INTEGER,
+             entry REAL, sl REAL, tp REAL, notional REAL, resolved INTEGER DEFAULT 0, ret REAL, motivo TEXT,
+             rewards TEXT, resolved_ts TEXT, applied INTEGER DEFAULT 0)""",
+        """CREATE TABLE IF NOT EXISTS agent_weights (
+             id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT, mode TEXT NOT NULL, weights TEXT NOT NULL,
+             reason TEXT, n_resultados INTEGER, outcome_id INTEGER)""",
+        "CREATE INDEX IF NOT EXISTS ix_outcomes ON agent_outcomes(mode, symbol, resolved)",
     ]),
 ]
 

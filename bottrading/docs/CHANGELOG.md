@@ -391,3 +391,24 @@ de la rúbrica sube.
     guardado, hay conflicto y se ven las órdenes.
   - `test_every_decision_trace_is_valid_json`: integridad del JSON, 404 y autenticación.
 - **Rúbrica:** criterio 4, Trazabilidad → nivel 4.
+
+## WP-17 · Aprendizaje de pesos auditado
+
+- **Qué cambió:**
+  - `app/council/weights.py`: proyección con piso 0.10 y techo 0.60, recompensas, actualización multiplicativa con
+    η = 0.1 y resultado en sombra con el motor de órdenes.
+  - `app/council/learning.py`: registro en la transacción de la vela, resolución real o en sombra, mínimo de 20 e
+    historial.
+  - Tablas `agent_outcomes` y `agent_weights` (migración 9), incluidas en el reinicio por modo.
+  - El consejo recibe los pesos vigentes antes de decidir.
+  - `scripts/audit_weights.py`: solo lectura, con un JSON y una gráfica de evolución.
+- **Resultado:** todavía no hay resultados resueltos en vivo, así que los pesos siguen parejos.
+- **Pruebas:** `tests/test_weights.py` cubre:
+  - Piso, techo y suma 1.
+  - La regla de recompensas.
+  - Actualización multiplicativa, normalizada y determinista, con el tope tras aciertos sostenidos.
+  - El resultado en sombra: TP, SL en la misma vela, sin resolver y tiempo.
+  - Nada se actualiza antes de 20 resultados y después se actualiza en orden.
+  - El resultado real con el PnL de la posición cerrada.
+  - El agente aprende de los vetos en sombra, usa los pesos previos y no toca el riesgo.
+- **Rúbrica:** criterio 4, Aprendizaje de pesos → nivel 4.
