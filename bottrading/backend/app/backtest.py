@@ -117,9 +117,11 @@ def _metrics(initial: float, series: list, final: float, orders: list, decisions
 
 
 def run_agent_variant(candles: dict, models: dict, risk: RiskConfig, llm, steps: int, use_llm: bool,
-                      keep_orders: bool = False) -> dict:
+                      keep_orders: bool = False, strategy=None, keep_trades: bool = False) -> dict:
+    """Corre el MISMO `Agent` (riesgo, motor de órdenes, tamaño) en modo repetición sobre una base en memoria.
+    `keep_trades` agrega las operaciones cerradas y la serie diaria de patrimonio (WP-11A)."""
     db = Database(":memory:")
-    agent = Agent(risk, db, StaticMexc(candles), llm, models, use_llm=use_llm)
+    agent = Agent(risk, db, StaticMexc(candles), llm, models, use_llm=use_llm, strategy=strategy)
     res = agent.replay(steps=steps, use_llm=use_llm)
     if res["error"]:
         return {"error": res["error"]}
@@ -138,6 +140,9 @@ def run_agent_variant(candles: dict, models: dict, risk: RiskConfig, llm, steps:
     if keep_orders:
         from .metrics import closed_trade_returns
         out["retornos_netos"] = closed_trade_returns(orders)
+    if keep_trades:
+        out["trades"] = extract_trades(orders, decisions, times)
+        out["equity_diaria"] = [risk.initial_capital] + series
     db.close()
     return out
 
@@ -168,4 +173,27 @@ def _buy_hold_metrics(candles: dict, risk: RiskConfig, steps: int) -> dict:
         final += b.cash
     out = _metrics(risk.initial_capital, series, final, orders)
     out.update({"pasos": steps, "mae_rmse": "no aplica", "latencia_media_ms": None, "acciones_rechazadas": 0})
+    return out
+
+
+def extract_trades(orders: list, decisions: list, times: list) -> list[dict]:
+    """Operaciones cerradas a partir de las ejecuciones: compra(s) que abren → venta que deja la cantidad en 0.
+    `entrada`/`salida` son índices de paso (0 = primera vela del periodo); el régimen es el de la decisión de entrada."""
+    idx = {t: i for i, t in enumerate(times)}
+    regime = {(d["symbol"], d["candle_time"]): d.get("regime") for d in decisions}
+    open_, out = {}, []
+    for o in sorted((o for o in orders if o["status"] == "executed"), key=lambda o: o["id"]):
+        s = o["symbol"]
+        if o["side"] == "buy":
+            tr = open_.setdefault(s, {"simbolo": s, "entrada": idx.get(o["candle_time"], len(times) - 1),
+                                      "regimen": regime.get((s, o["candle_time"])), "monto": 0.0, "pnl": 0.0})
+            tr["monto"] += o["notional"] or 0.0
+        elif s in open_:
+            tr = open_[s]
+            tr["pnl"] += o["pnl"] or 0.0
+            if (o.get("qty_after") or 0.0) <= 0:
+                tr["salida"] = idx.get(o["candle_time"], len(times) - 1)
+                tr["motivo"] = o.get("reason")
+                tr["dias"] = max(1, tr["salida"] - tr["entrada"])
+                out.append(open_.pop(s))
     return out

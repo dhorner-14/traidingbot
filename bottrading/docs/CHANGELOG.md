@@ -169,3 +169,33 @@ de la rúbrica sube.
   comprar y mantener, percentil frente al azar y rendimiento > 0), definición del azar y del cruce SMA10/30, regla de
   selección del WP-9, candidatos de `p_min` y de la estrategia, y regla de reentrenamiento. Se commitea solo, antes de
   cualquier corrida.
+
+## WP-11A · Líneas base y motor de backtest largo
+
+- **Qué cambió:** nuevo `backend/app/baselines.py`, con estas piezas:
+  - El cruce SMA10/SMA30 se enchufa en el mismo `Agent`.
+  - El azar es un Monte Carlo con el mismo número de operaciones, duraciones y montos que el modelo, en días al azar
+    sin solaparse, y con los mismos costos. Da el percentil y el p-valor empírico.
+  - El modelo lineal se reentrena por pliegue, así el backtest en los pliegues de TR es fuera de muestra.
+  - Tabla por régimen.
+
+  `backtest.run_agent_variant` acepta `strategy` y `keep_trades` (operaciones y serie diaria). `CsvMexc` ya existía
+  (WP-1). `scripts/run_baselines.py` corre VA y las pruebas de los 4 pliegues con los 3 perfiles de costos y
+  1 000 corridas de azar. Escribe `docs/evidencia/lineas_base.json` y las tablas (resumen, criterio pre-registrado,
+  detalle, perfiles y régimen) en `docs/MODELO.md`, y rechaza TE.
+- **Resultado (por código):** el modelo lineal actual no cumple el criterio pre-registrado en ningún periodo:
+  - Gana a comprar y mantener solo en los periodos bajistas, por estar en efectivo.
+  - No se distingue del azar: el mejor percentil es 94.3, en F2.
+  - Su exposición media está por debajo del 1.5 %.
+  - Las definiciones se commitearon antes, en el commit del pre-registro.
+- **Pruebas:** `tests/test_baselines.py` cubre:
+  - El backtest llama a `Agent.process_candle` en cada paso, para el modelo y para el cruce.
+  - Las operaciones cuadran con el patrimonio final.
+  - La señal del cruce.
+  - El azar no solapa operaciones, conserva el número de operaciones y paga costos.
+  - El p-valor empírico.
+  - El modelo por pliegue solo usa su entrenamiento.
+  - La tabla por régimen.
+  - El script rechaza TE.
+- **Rúbrica:** criterio 3, Comparación con línea base y Del modelo al PnL (la significancia con bootstrap y TE quedan
+  para el WP-11B).
