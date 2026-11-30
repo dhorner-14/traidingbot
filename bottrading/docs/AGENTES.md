@@ -81,3 +81,27 @@ Paquete `backend/app/council/`, configuración en `config/council.yaml`.
 - **Eficiencia:** se consulta solo con una entrada candidata (WP-14), en serie (una GPU de 6 GB). El tiempo por
   llamada y el plazo total están en `council.yaml` (`timeout_s` = 20 y `deadline_s` = 60). 4 agentes × ~10 s caben
   en la regla de 2 minutos por decisión; el cargador rechaza un `deadline_s` > 110.
+
+## Jerarquía y vetos: el LLM solo confirma o veta (WP-14)
+
+Orden del ciclo en `agent.process_candle`:
+
+1. **Acción candidata:** la deciden el modelo y las reglas (sistema determinista), nunca el LLM.
+2. **Estrategia y tamaño:** `strategy.entry_conditions`, `execution.plan_entry` con SL, TP, RR neto, tamaño (WP-5) e
+   invalidación.
+3. **Riesgo, con veto vinculante:** si bloquea, **no se consulta al LLM** y queda registrado.
+4. **Consejo de agentes:** confirma o veta **solo entradas**. Las salidas nunca pasan por el LLM: SL, TP, tiempo,
+   riesgo y kill switch, más la señal contraria con el modelo del protocolo.
+5. **Ejecución en Paper.**
+
+- **Lo que el LLM puede devolver:** su único esquema es `confirmar | vetar | abstener`. Una respuesta como `comprar`
+  o `vender` se rechaza (`InvalidLLMResponse`) y ese día no hay entrada.
+- **Lo que el LLM no tiene:** se eliminaron la API de propuesta de acciones y su prompt (`propuesta.v1`). El LLM no
+  recibe herramientas ni datos de otro rol, y no puede fijar tamaños, límites, SL ni TP.
+- **Si Ollama cae con una entrada candidata:**
+  - la vela se guarda igual, con sus salidas;
+  - la entrada no se abre;
+  - la falla se propaga para que el ciclo pause las decisiones nuevas (modo `pause`). El WP-15 agrega el respaldo.
+- **Proxy `/api/llm/chat`:** **deshabilitado por defecto** (`LLM_PROXY_ENABLED=0`, devuelve 404). Si se activa,
+  solo reenvía mensajes y devuelve texto: no tiene acceso a la base, a la configuración ni al estado. Una prueba
+  verifica que una respuesta «compra todo» no crea decisiones ni órdenes.

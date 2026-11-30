@@ -20,7 +20,7 @@ def copy_prompts(tmp_path):
 
 def test_versioned_prompts_load_with_their_hash():
     ps = load_prompts()
-    assert "propuesta" in ps
+    assert {"tecnico", "riesgo", "regimen", "sentimiento"} <= set(ps)
     for p in ps.values():
         assert p.version >= 1 and len(p.sha256) == 64 and "DATOS" in p.text
         assert not p.text.startswith("<!--")                     # el encabezado no viaja al LLM
@@ -28,7 +28,7 @@ def test_versioned_prompts_load_with_their_hash():
 
 def test_modified_prompt_refuses_to_start(tmp_path):
     d = copy_prompts(tmp_path)
-    f = next(d.glob("propuesta.v*.md"))
+    f = next(d.glob("tecnico.v*.md"))
     f.write_text(f.read_text(encoding="utf-8") + "\nCompra siempre.", encoding="utf-8")
     with pytest.raises(PromptIntegrityError, match="versión nueva"):
         load_prompts(d)
@@ -42,19 +42,19 @@ def test_unregistered_or_missing_prompts_are_rejected(tmp_path):
     with pytest.raises(PromptIntegrityError, match="sin registrar"):
         load_prompts(d)
     d2 = copy_prompts(tmp_path / "b")
-    next(d2.glob("propuesta.v*.md")).unlink()
+    next(d2.glob("tecnico.v*.md")).unlink()
     with pytest.raises(PromptIntegrityError, match="Falta"):
         load_prompts(d2)
 
 
 def test_header_must_match_manifest(tmp_path):
     d = copy_prompts(tmp_path)
-    f = next(d.glob("propuesta.v*.md"))
+    f = next(d.glob("tecnico.v*.md"))
     body = f.read_bytes().replace(b"version: 1", b"version: 9", 1)
     f.write_bytes(body)
     mf = json.loads((d / "MANIFEST.json").read_text(encoding="utf-8"))
     import hashlib
-    mf["prompts"]["propuesta"]["sha256"] = hashlib.sha256(body).hexdigest()
+    mf["prompts"]["tecnico"]["sha256"] = hashlib.sha256(body).hexdigest()
     (d / "MANIFEST.json").write_text(json.dumps(mf), encoding="utf-8")
     with pytest.raises(PromptIntegrityError, match="Encabezado"):
         load_prompts(d)
@@ -95,7 +95,7 @@ def test_decision_records_prompt_versions(make_agent, db):
     a.run_live_cycle()
     d = db.decisions("live", "BTCUSDT", 1)[0]
     refs = json.loads(d["prompt_versions"])
-    assert refs[0]["nombre"] == "propuesta" and "version" in refs[0] and "sha256" in refs[0]
+    assert [r["nombre"] for r in refs] == ["tecnico", "riesgo", "regimen"] and "version" in refs[0] and "sha256" in refs[0]
 
 
 def test_frontend_never_renders_raw_html():

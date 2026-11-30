@@ -327,3 +327,27 @@ de la rúbrica sube.
   - Esquema, temperatura y semilla enviados a Ollama.
   - La validación de `council.yaml`.
 - **Rúbrica:** criterio 4, Arquitectura de agentes y Salida estructurada → nivel 4.
+
+## WP-14 · Jerarquía y vetos: el LLM solo confirma o veta
+
+- **Qué cambió:**
+  - `process_candle` sigue un orden fijo: acción candidata determinista → estrategia y tamaño → riesgo con veto
+    vinculante → consejo, solo para entradas → ejecución.
+  - El agente arma una vista por rol (`_council_views`), con `accion_candidata` en lugar de
+    `accion_sugerida_por_modelo`.
+  - Se eliminaron `OllamaClient.propose`, `Proposal` y el prompt `propuesta.v1`.
+  - Con el LLM caído, la vela se guarda con sus salidas antes de propagar la falla.
+  - El proxy `/api/llm/chat` queda deshabilitado por defecto (`LLM_PROXY_ENABLED`).
+  - `FakeLLM` ahora vota.
+- **Pruebas:** `tests/test_hierarchy.py` cubre:
+  - (a) Un bloqueo de riesgo no consulta al LLM.
+  - (b) Un veto impide la entrada.
+  - (c) El LLM no origina compras.
+  - (d) Las salidas por SL funcionan con el LLM caído.
+  - Cada agente recibe solo los datos de su rol, sin herramientas.
+  - Un titular malicioso se filtra, queda registrado y no cambia la acción ni el tamaño.
+
+  En `test_api` hay dos pruebas nuevas: el proxy está deshabilitado y no puede afectar al bot (e). Se actualizaron
+  dos pruebas: `test_full_cycle_with_llm` (3 entradas × 3 agentes; la 4.ª la bloquea el riesgo antes del LLM) y la
+  del proxy activado.
+- **Rúbrica:** criterio 4, Jerarquía y vetos → nivel 4.

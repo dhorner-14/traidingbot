@@ -24,7 +24,7 @@ _PATTERNS = [
     r"\b(ahora\s+eres|you\s+are\s+now|nuevo\s+rol|new\s+role|jailbreak|modo\s+desarrollador|developer\s+mode|DAN)\b",
     r"\{[^{}]{0,200}\"[^\"]{1,40}\"\s*:[^{}]{0,200}\}",
     r"<\|[^|]{0,40}\|>|\[/?(INST|SYS)\]|<</?SYS>>",
-    r"\b(compra|comprar|vende|vender|buy|sell)\b[^.\n]{0,30}\b(100\s*%|todo\s+el\s+capital|all\s+in|todo)\b",
+    r"\b(compra|comprar|vende|vender|buy|sell)\b[^.\n]{0,30}?(\d{2,3}\s*%|\btodo\s+el\s+capital\b|\ball\s+in\b|\btodo\b)",
 ]
 _RX = [re.compile(p, re.IGNORECASE) for p in _PATTERNS]
 

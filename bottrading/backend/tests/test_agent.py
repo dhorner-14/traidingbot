@@ -137,10 +137,15 @@ def test_full_cycle_with_llm_records_everything(make_agent, db):
     a = make_agent(model_value=0.05, llm=llm, use_llm=True)
     a.start(); a._stop_evt.set()
     out = a.run_live_cycle()
-    assert llm.calls == 4 and all("final_action" in v for v in out.values())
+    # WP-14: el consejo se consulta solo con entradas candidatas aprobadas por el riesgo. Las 3 primeras pasan
+    # (3 agentes LLM cada una; el de sentimiento se abstiene sin fuente) y la 4.ª la bloquea el máximo de 3
+    # posiciones abiertas ANTES de llegar al LLM.
+    assert llm.calls == 3 * 3 and all("final_action" in v for v in out.values())
     d = db.decisions("live", "BTCUSDT", 1)[0]
-    assert d["strategy"] == "llm" and d["llm_action"] == "comprar" and d["latency_ms"] is not None
+    assert d["strategy"] == "llm" and d["llm_action"] == "confirmar" and d["latency_ms"] is not None
     assert d["final_action"] == "comprar" and db.equity_series("live", "BTCUSDT")
+    blocked = db.decisions("live", "ADAUSDT", 1)[0]
+    assert blocked["llm_action"] is None and blocked["final_action"] == "mantener"
 
 
 def test_exposure_limit_holds_across_symbols(make_agent, db, risk):

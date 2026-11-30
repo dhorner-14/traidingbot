@@ -17,6 +17,8 @@ from .config import RiskConfig, StrategyConfig, load_strategy
 from .db import Database, now_iso
 from .errors import (InvalidCandleData, InvalidLLMResponse, MexcUnavailable, ModelContractError,
                      OllamaUnavailable, StaleDataError)
+import numpy as np
+
 from .features import indicators, returns
 from .paper import PaperBroker
 from .risk import RiskContext, evaluate, limit_breaches
@@ -32,8 +34,13 @@ def candle_date(c) -> str:
 
 class Agent:
     def __init__(self, risk: RiskConfig, db: Database, mexc, llm, models: dict, poll_seconds=300.0, use_llm=True,
-                 clock=time.time, strategy: StrategyConfig | None = None):
+                 clock=time.time, strategy: StrategyConfig | None = None, council=None):
         self.risk, self.db, self.mexc, self.llm, self.models = risk, db, mexc, llm, models
+        if council is None and llm is not None:        # sin fuente de sentimiento: ese agente se abstiene
+            from .config import load_council
+            from .council import Council
+            council = Council(llm, load_council())
+        self.council = council
         self.strategy = strategy or load_strategy()
         self.poll_seconds, self.use_llm, self._clock = poll_seconds, use_llm, clock
         self._thread = None
@@ -297,39 +304,14 @@ class Agent:
         llm_action = llm_reason = None
         latency = None
         prompt_refs = None
+        llm_failure = None
+        # (1) Acción candidata: la decide el sistema determinista (modelo + reglas), nunca el LLM (WP-14).
         proposed, forced_reason = rule_action, None
-        if strategy == "llm":
-            snapshot = {
-                "simbolo": symbol, "fecha_vela": date, "cierre": last.close,
-                **({"probabilidad_tp_antes_que_sl": round(forecast, 4), "umbral_p_min": delta,
-                    "pronostico_supera_umbral": bool(above)} if is_prob else
-                   {"pronostico_rendimiento": round(forecast, 6), "umbral_delta": delta,
-                    "pronostico_supera_umbral": bool(forecast > delta)}),
-                "senal_modelo": signal,
-                "accion_sugerida_por_modelo": rule_action,
-                "condiciones_entrada": {"cumplidas": met, "incumplidas": unmet},
-                "regimen": {"tendencia": reg["tendencia"], "volatilidad": reg["volatilidad"]},
-                "indicadores": {k: (None if v is None else round(v, 6)) for k, v in ind.items()},
-                "rendimientos_recientes": [round(float(x), 5) for x in returns(closes)[-5:]],
-                "posicion": {"abierta": has_pos, "cantidad": broker.qty, "efectivo": round(broker.cash, 2),
-                             "entrada_pendiente": pending_entry},
-                "acciones_permitidas": ["comprar", "mantener", "vender"],
-            }
-            t0 = perf_counter()
-            try:
-                prompt_refs = getattr(self.llm, "prompt_refs", lambda names: None)(["propuesta"])
-                prop = self.llm.propose(snapshot, symbol, date, self.risk.symbols)
-                llm_action, llm_reason, proposed = prop.accion, prop.justificacion, prop.accion
-            except InvalidLLMResponse as exc:          # propuesta rechazada: no se opera ese día
-                proposed, forced_reason = "mantener", f"propuesta del LLM rechazada: {exc}"
-                llm_reason = forced_reason
-                self.db.log_event("warn", "llm", "invalid_json", str(exc), symbol)
-            latency = (perf_counter() - t0) * 1000
         if proposed == "comprar" and pending_entry:
             proposed = "mantener"                      # ya hay una entrada pendiente de esta operación
         strategy_block = None
-        if proposed == "comprar" and not entry_ok:     # la estrategia es una regla determinista: el LLM no la salta
-            proposed, strategy_block = "mantener", "condiciones de entrada incumplidas: " + ", ".join(unmet)
+        if signal == "comprar" and not entry_ok and not busy:   # (2) la estrategia es una regla determinista
+            strategy_block = "condiciones de entrada incumplidas: " + ", ".join(unmet)
 
         # Pérdida de ESTA vela: contra el cierre anterior, con la posición que había al inicio de la vela.
         prev_close = candles[-2].close if len(candles) >= 2 else last.close
@@ -359,13 +341,41 @@ class Agent:
         elif strategy_block and verdict.action == "mantener" and verdict.status == "ok":
             risk_status, risk_reason = "rechazado", f"estrategia: {strategy_block}"
         plan = None
-        if verdict.action == "comprar":
+        plan_vetoed = False
+        if verdict.action == "comprar":                                # (3) el riesgo ya aprobó (veto vinculante)
             size_fn = self._sizer(mode, last.open_time, eq_mark, broker.cash,
                                   self.risk.max_total_exposure * total_eq - expo, verdict.max_notional)
             plan, why = X.plan_entry(candles, exec_price, verdict.max_notional, self.strategy,
                                      self.risk.symbol_rules[symbol], self.risk.costs(), now_ms, size_fn=size_fn)
+            if plan is not None and strategy == "llm" and self.council is not None:
+                # (4) Consejo de agentes: SOLO confirma o veta esta entrada. Las salidas nunca pasan por el LLM.
+                views = self._council_views(mode, symbol, date, candles, forecast, delta, is_prob, ind, met, reg,
+                                            plan, total_eq, expo, port)
+                t0 = perf_counter()
+                try:
+                    council_out = self.council.decide(views, forecast if is_prob else None, delta if is_prob else None)
+                    prompt_refs = council_out["prompts"]
+                    coord = council_out["coordinacion"]
+                    llm_action = "confirmar" if council_out["confirma"] else "vetar"
+                    llm_reason = coord["motivo"] + " · " + ", ".join(
+                        f"{x['agente']}: {x['voto']} ({x['confianza']:.2f})" for x in council_out["votos"])
+                    if not council_out["confirma"]:
+                        final_action, risk_status, risk_reason = "mantener", "rechazado", f"consejo: {coord['motivo']}"
+                        plan_vetoed = True
+                except InvalidLLMResponse as exc:      # respuesta inválida: la entrada no se abre ese día
+                    final_action, risk_status, risk_reason = "mantener", "rechazado", f"respuesta del LLM rechazada: {exc}"
+                    llm_reason, plan_vetoed = risk_reason, True
+                    self.db.log_event("warn", "llm", "invalid_json", str(exc), symbol)
+                except OllamaUnavailable as exc:       # LLM caído: sin entrada; las salidas ya se procesaron
+                    llm_failure, plan_vetoed = exc, True
+                    final_action, risk_status, risk_reason = "mantener", "rechazado", f"LLM no disponible: {exc}"
+                    llm_reason = risk_reason
+                    self.db.log_event("error", "llm", "llm_unavailable", str(exc), symbol)
+                latency = (perf_counter() - t0) * 1000
             if plan is None:
                 final_action, risk_status, risk_reason = "mantener", "rechazado", f"estrategia: {why}"
+            elif plan_vetoed:
+                pass
             else:
                 ok, why = self._open_entry(mode, symbol, last, plan, exec_price, pos, broker, orders, changed, fills,
                                            now_ms)
@@ -408,7 +418,43 @@ class Agent:
             return {"symbol": symbol, "skipped": "duplicado"}
         self._update_streak(mode, [r["pnl"] for r in fill_rows if r["side"] == "sell" and r["status"] == "executed"
                                    and r.get("pnl") is not None], symbol)
+        if llm_failure is not None:                     # la vela (y sus salidas) ya quedó guardada
+            raise llm_failure
         return {"symbol": symbol, **decision}
+
+    def _council_views(self, mode, symbol, date, candles, forecast, delta, is_prob, ind, met, reg, plan, total_eq,
+                       expo, port) -> dict:
+        """Datos de cada rol, y solo de su rol. El LLM no recibe herramientas ni puede fijar tamaños, SL o TP."""
+        from .indicators import bollinger, macd, rsi_wilder
+        closes = np.array([c.close for c in candles], dtype=float)
+
+        def r4(x):
+            return None if x is None or not np.isfinite(x) else round(float(x), 4)
+
+        bb = bollinger(closes, 20, 2.0)
+        width = bb["upper"][-1] - bb["lower"][-1]
+        base = {"simbolo": symbol, "fecha_vela": date, "accion_candidata": "comprar"}
+        prob = ({"probabilidad_tp_antes_que_sl": round(forecast, 4), "umbral_p_min": delta} if is_prob
+                else {"pronostico_rendimiento": round(forecast, 6), "umbral_delta": delta})
+        tecnico = {**base, **prob, "condiciones_cumplidas": met,
+                   "indicadores": {"dist_sma20": r4(ind["dist_sma20"]), "vol20": r4(ind["vol20"]),
+                                   "rsi14": r4(rsi_wilder(closes, 14)[-1]),
+                                   "macd_hist_rel": r4(macd(closes)["hist"][-1] / closes[-1]),
+                                   "bb_pctb": r4((closes[-1] - bb["lower"][-1]) / width) if width else None},
+                   "rendimientos_recientes": [round(float(x), 5) for x in returns(closes)[-5:]]}
+        riesgo = {**base, "plan": {"entrada": plan.entry_price, "sl": plan.sl_price, "tp": plan.tp_price,
+                                   "rr_neto": round(plan.rr_net, 3), "riesgo_usdt": round(plan.risk_amount, 2),
+                                   "monto_pct_patrimonio": round(plan.size_notional / total_eq, 4) if total_eq else None},
+                  "drawdown": r4(port.get("drawdown")), "drawdown_diario": r4(port.get("daily_drawdown")),
+                  "perdida_diaria_portafolio": r4(port.get("portfolio_day_loss")),
+                  "exposicion_pct": round(expo / total_eq, 4) if total_eq else None,
+                  "racha_perdidas": self.loss_streak(mode), "posiciones_abiertas": self._open_positions(mode, symbol)}
+        regimen = {**base, "tendencia": reg["tendencia"], "volatilidad": reg["volatilidad"],
+                   "sma_rapida": r4(reg["sma_rapida"]), "sma_lenta": r4(reg["sma_lenta"]),
+                   "atr_rel": r4(reg["atr_rel"]), "percentil_vol": r4(reg["percentil_vol"]),
+                   "rend_20d": r4(closes[-1] / closes[-21] - 1) if len(closes) > 21 else None,
+                   "rend_50d": r4(closes[-1] / closes[-51] - 1) if len(closes) > 51 else None}
+        return {"tecnico": tecnico, "riesgo": riesgo, "regimen": regimen, "sentimiento": dict(base)}
 
     def _sizer(self, mode, before_open_time, equity, cash, exposure_room, approved_cap):
         """Función de tamaño para esta vela. Solo usa operaciones cerradas ANTES de la vela que se decide."""

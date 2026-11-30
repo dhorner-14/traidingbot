@@ -238,7 +238,12 @@ def create_app(settings: Settings | None = None, agent: Agent | None = None, db:
 
     @app.post("/api/llm/chat", dependencies=auth)
     def llm_chat(body: ChatBody):
-        """Proxy autenticado hacia Ollama local (Ollama por sí solo no exige autenticación)."""
+        """Proxy autenticado hacia Ollama local, DESHABILITADO por defecto (LLM_PROXY_ENABLED=1 para activarlo).
+
+        Solo reenvía mensajes al LLM y devuelve texto: no tiene acceso a la base, a la configuración ni al estado del
+        bot, y su respuesta no se interpreta como acción (prueba test_llm_proxy_cannot_affect_the_bot)."""
+        if not settings.llm_proxy_enabled:
+            raise HTTPException(404, "Proxy del LLM deshabilitado (LLM_PROXY_ENABLED=0). No forma parte de la decisión.")
         try:
             content = agent.llm.chat_raw([m.model_dump() for m in body.messages])
         except OllamaUnavailable as exc:
