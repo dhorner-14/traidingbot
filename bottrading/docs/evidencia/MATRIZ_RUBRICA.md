@@ -17,7 +17,7 @@ Las rutas son relativas a `bottrading/`; las pruebas, a `backend/`.
 | 1 App | Tiempo real (WebSocket + reconexión + sondeo) | 4 | `backend/app/realtime.py`, `frontend/src/liveSocket.ts`, `frontend/tests/liveSocket.test.ts` | `tests/test_realtime.py::test_ws_rejects_missing_or_wrong_key`, `tests/test_realtime.py::test_ws_delivers_channels_after_auth`, `tests/test_realtime.py::test_ws_heartbeat` | `cd frontend && npm test` |
 | 1 App | Seguridad (endpoint real bloqueado, CORS, límite de intentos) | 4 | `backend/app/mexc.py`, `scripts/scan_secrets.py` | `tests/test_security.py::test_client_blocks_real_trading_before_any_request`, `tests/test_api.py::test_no_real_order_routes_exist`, `tests/test_security.py::test_cors_allows_frontend_and_rejects_unknown_origin`, `tests/test_security.py::test_failed_auth_attempts_are_rate_limited_without_logging_the_key` | `python scripts/scan_secrets.py` |
 | 1 App | Persistencia y trazabilidad (bitácora inmutable) | 4 | `docs/BITACORA.md`, `docs/evidencia/reconstruccion_decision.txt`, `scripts/reconstruct_decision.py` | `tests/test_audit.py::test_sql_update_and_delete_are_blocked_by_triggers`, `tests/test_audit.py::test_verify_detects_first_tampered_record`, `tests/test_audit.py::test_reconstruct_decision_uses_only_the_audit_log` | `python scripts/reconstruct_decision.py <id>` |
-| 1 App | Calidad y entrega (1 comando, modo sin claves, `.env.example`, CI) | 3 | `README.md`, `.env.example`, `Makefile`, `scripts/start.sh`, `start-demo.bat`, `../.github/workflows/ci.yml` | `tests/test_delivery.py::test_env_example_lists_every_variable_and_has_no_secrets`, `tests/test_delivery.py::test_demo_mode_runs_without_keys_mexc_or_ollama` | `make demo` · **Falta:** que el CI corra verde en GitHub (requiere push) |
+| 1 App | Calidad y entrega (1 comando, modo sin claves, `.env.example`, CI) | 4 | `README.md`, `.env.example`, `Makefile`, `scripts/start.sh`, `start-demo.bat`, `../.github/workflows/ci.yml` | `tests/test_delivery.py::test_env_example_lists_every_variable_and_has_no_secrets`, `tests/test_delivery.py::test_demo_mode_runs_without_keys_mexc_or_ollama` | `make demo` · CI verde en GitHub el 2026-11-30 (backend, frontend y gitleaks): https://github.com/dhorner-14/traidingbot/actions/runs/46351458207 |
 | 2 Financieras | Velas y datos (por temporalidad) | 4 | `docs/DATOS.md`, `outputs/limpieza.csv` | `tests/test_timeframes.py::test_4h_closed_candles_exclude_the_open_one`, `tests/test_timeframes.py::test_4h_gap_and_duplicate_are_rejected_not_filled`, `tests/test_timeframes.py::test_chart_interval_changes_without_affecting_decisions` | `pytest tests/test_timeframes.py` |
 | 2 Financieras | Análisis técnico (RSI, MACD, Bollinger, VWAP probados) | 4 | `docs/INDICADORES.md`, `backend/tests/fixtures/indicators_reference.json` | `tests/test_indicators.py::test_matches_independent_reference`, `tests/test_indicators.py::test_no_future_data` | `pytest tests/test_indicators.py` |
 | 2 Financieras | Métricas (Sharpe, profit factor, Wilson…) | 4 | `docs/METRICAS.md`, `docs/INFORME_ESTRATEGIA.md` | `tests/test_metrics.py::test_wilson_known_value`, `tests/test_metrics.py::test_sharpe_synthetic`, `tests/test_metrics.py::test_api_metrics_match_backtest_formulas` | `python scripts/build_strategy_report.py` |
@@ -51,14 +51,14 @@ Las rutas son relativas a `bottrading/`; las pruebas, a `backend/`.
 
 | Criterio | Peso | Indicadores en 4 / 3 | Factor promedio | Puntos |
 |---|---|---|---|---|
-| 1 App | 20 | 6 / 1 | 0.964 | 19.3 |
+| 1 App | 20 | 7 / 0 | 1.000 | 20.0 |
 | 2 Financieras | 25 | 7 / 0 | 1.000 | 25.0 |
 | 3 ML/DL | 20 | 4 / 3 | 0.893 | 17.9 |
 | 4 IA cerebro | 15 | 6 / 1 | 0.964 | 14.5 |
 | 5 Trading | 20 | 7 / 0 | 1.000 | 20.0 |
-| **Total** | 100 | | | **≈ 96.6** |
+| **Total** | 100 | | | **≈ 97.3** |
 
-Es una **estimación propia** con la evidencia del repositorio, no una calificación. Los cinco indicadores en nivel 3
-suben a 4 si se completa lo que falta: CI verde en GitHub (Calidad y entrega), WP-11B con bootstrap, deriva y TE
+Es una **estimación propia** con la evidencia del repositorio, no una calificación. Los cuatro indicadores en nivel 3
+suben a 4 si se completa lo que falta: WP-11B con bootstrap, deriva y TE
 (Comparación con línea base; Del modelo al PnL), MLP/LSTM en Colab (Modelos) y 20 resultados reales (Aprendizaje de
 pesos).

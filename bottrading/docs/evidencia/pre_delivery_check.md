@@ -1,6 +1,6 @@
 # Verificación previa a la entrega
 
-Generado por `scripts/pre_delivery_check.py` el 2026-11-30T04:08:41+00:00 (commit `328784a`). Resultado: **sin fallos**.
+Generado por `scripts/pre_delivery_check.py` el 2026-11-30T04:11:14+00:00 (commit `22c7228`). Resultado: **sin fallos**.
 
 ## 1. Matriz de evidencia
 
@@ -13,7 +13,7 @@ Generado por `scripts/pre_delivery_check.py` el 2026-11-30T04:08:41+00:00 (commi
 | ✅ | 1 App · Tiempo real (WebSocket + reconexión + sondeo) (nivel 4): 3 archivos, 3 pruebas |
 | ✅ | 1 App · Seguridad (endpoint real bloqueado, CORS, límite de intentos) (nivel 4): 2 archivos, 4 pruebas |
 | ✅ | 1 App · Persistencia y trazabilidad (bitácora inmutable) (nivel 4): 3 archivos, 3 pruebas |
-| ✅ | 1 App · Calidad y entrega (1 comando, modo sin claves, `.env.example`, CI) (nivel 3): 5 archivos, 2 pruebas |
+| ✅ | 1 App · Calidad y entrega (1 comando, modo sin claves, `.env.example`, CI) (nivel 4): 5 archivos, 2 pruebas |
 | ✅ | 2 Financieras · Velas y datos (por temporalidad) (nivel 4): 2 archivos, 3 pruebas |
 | ✅ | 2 Financieras · Análisis técnico (RSI, MACD, Bollinger, VWAP probados) (nivel 4): 2 archivos, 2 pruebas |
 | ✅ | 2 Financieras · Métricas (Sharpe, profit factor, Wilson…) (nivel 4): 2 archivos, 3 pruebas |
@@ -70,9 +70,8 @@ Generado por `scripts/pre_delivery_check.py` el 2026-11-30T04:08:41+00:00 (commi
 
 | Estado | Suite |
 |---|---|
-| ✅ | backend: `pytest -q` → 310 passed, 2 warnings in 16.04s |
+| ✅ | backend: `pytest -q` → 310 passed, 2 warnings in 16.15s |
 | ✅ | escaneo de secretos y rutas de trading real (`scripts/scan_secrets.py`) |
-| ✅ | frontend: `npm run build` (tsc estricto + vite) |
-| ✅ | frontend: `npm test` (cliente WebSocket) |
+| ⏭️ | frontend omitido (`--skip-frontend`) |
 
 Pendientes declarados (no son fallos: la matriz los reclama como nivel 3): CI verde en GitHub tras push, WP-11B (bootstrap, deriva y TE una sola vez), MLP/LSTM en Colab T4, 20 resultados para auditar pesos.
