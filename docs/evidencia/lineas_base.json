@@ -1,0 +1,1201 @@
+{
+  "meta": {
+    "generado": "2026-11-30",
+    "commit": "35a31ab + cambios locales sin commitear",
+    "corridas": 1000,
+    "capital": 50000,
+    "simbolos": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "SOLUSDT",
+      "ADAUSDT"
+    ],
+    "perfil_principal": "academico"
+  },
+  "resultados": [
+    {
+      "periodo": "VA",
+      "desde": "2024-12-26",
+      "hasta": "2025-12-05",
+      "pasos": 345,
+      "modelo_origen": "models/ (regresión lineal del protocolo, entrenada con TR)",
+      "perfiles": {
+        "protocolo": {
+          "modelo": {
+            "rendimiento_neto_pct": -0.713,
+            "sharpe": -0.887,
+            "max_drawdown_pct": 0.976,
+            "operaciones_cerradas": 4,
+            "win_rate_pct": 25.0,
+            "win_rate_ic95_pct": [
+              4.6,
+              69.9
+            ],
+            "profit_factor": 0.049,
+            "costos_totales": 8.536,
+            "exposicion_media_pct": 0.08
+          },
+          "comprar_y_mantener": {
+            "rendimiento_neto_pct": -24.392,
+            "sharpe": -0.06,
+            "max_drawdown_pct": 48.567,
+            "operaciones_cerradas": 4,
+            "win_rate_pct": 0.0,
+            "win_rate_ic95_pct": [
+              0.0,
+              49.0
+            ],
+            "profit_factor": 0.0,
+            "costos_totales": 61.4547,
+            "exposicion_media_pct": 100.0
+          },
+          "cruce_sma10_30": {
+            "rendimiento_neto_pct": -1.325,
+            "sharpe": -1.632,
+            "max_drawdown_pct": 1.41,
+            "operaciones_cerradas": 8,
+            "win_rate_pct": 12.5,
+            "win_rate_ic95_pct": [
+              2.2,
+              47.1
+            ],
+            "profit_factor": 0.177,
+            "costos_totales": 13.9722,
+            "exposicion_media_pct": 0.42
+          },
+          "azar": {
+            "pnl_modelo_usdt": -356.29,
+            "percentil": 1.6,
+            "p_valor": 0.984,
+            "mediana": -5.11,
+            "p5": -254.99,
+            "p95": 260.58,
+            "corridas": 1000,
+            "rend_mediana_pct": -0.01
+          }
+        },
+        "academico": {
+          "modelo": {
+            "rendimiento_neto_pct": -0.716,
+            "sharpe": -0.914,
+            "max_drawdown_pct": 0.956,
+            "operaciones_cerradas": 4,
+            "win_rate_pct": 25.0,
+            "win_rate_ic95_pct": [
+              4.6,
+              69.9
+            ],
+            "profit_factor": 0.043,
+            "costos_totales": 20.1438,
+            "exposicion_media_pct": 0.08
+          },
+          "comprar_y_mantener": {
+            "rendimiento_neto_pct": -24.544,
+            "sharpe": -0.062,
+            "max_drawdown_pct": 48.569,
+            "operaciones_cerradas": 4,
+            "win_rate_pct": 0.0,
+            "win_rate_ic95_pct": [
+              0.0,
+              49.0
+            ],
+            "profit_factor": 0.0,
+            "costos_totales": 149.1103,
+            "exposicion_media_pct": 100.0
+          },
+          "cruce_sma10_30": {
+            "rendimiento_neto_pct": -1.331,
+            "sharpe": -1.662,
+            "max_drawdown_pct": 1.406,
+            "operaciones_cerradas": 8,
+            "win_rate_pct": 12.5,
+            "win_rate_ic95_pct": [
+              2.2,
+              47.1
+            ],
+            "profit_factor": 0.173,
+            "costos_totales": 33.1164,
+            "exposicion_media_pct": 0.41
+          },
+          "azar": {
+            "pnl_modelo_usdt": -357.88,
+            "percentil": 1.6,
+            "p_valor": 0.984,
+            "mediana": -17.82,
+            "p5": -258.3,
+            "p95": 240.3,
+            "corridas": 1000,
+            "rend_mediana_pct": -0.036
+          }
+        },
+        "mexc_verificar": {
+          "modelo": {
+            "rendimiento_neto_pct": -0.714,
+            "sharpe": -0.9,
+            "max_drawdown_pct": 0.966,
+            "operaciones_cerradas": 4,
+            "win_rate_pct": 25.0,
+            "win_rate_ic95_pct": [
+              4.6,
+              69.9
+            ],
+            "profit_factor": 0.046,
+            "costos_totales": 14.4231,
+            "exposicion_media_pct": 0.08
+          },
+          "comprar_y_mantener": {
+            "rendimiento_neto_pct": -24.468,
+            "sharpe": -0.061,
+            "max_drawdown_pct": 48.568,
+            "operaciones_cerradas": 4,
+            "win_rate_pct": 0.0,
+            "win_rate_ic95_pct": [
+              0.0,
+              49.0
+            ],
+            "profit_factor": 0.0,
+            "costos_totales": 105.3035,
+            "exposicion_media_pct": 100.0
+          },
+          "cruce_sma10_30": {
+            "rendimiento_neto_pct": -1.328,
+            "sharpe": -1.647,
+            "max_drawdown_pct": 1.408,
+            "operaciones_cerradas": 8,
+            "win_rate_pct": 12.5,
+            "win_rate_ic95_pct": [
+              2.2,
+              47.1
+            ],
+            "profit_factor": 0.175,
+            "costos_totales": 23.6637,
+            "exposicion_media_pct": 0.42
+          },
+          "azar": {
+            "pnl_modelo_usdt": -357.1,
+            "percentil": 1.6,
+            "p_valor": 0.984,
+            "mediana": -11.54,
+            "p5": -256.67,
+            "p95": 250.28,
+            "corridas": 1000,
+            "rend_mediana_pct": -0.023
+          }
+        }
+      },
+      "regimen": [
+        {
+          "regimen": "alcista/alta",
+          "dias_par": 63,
+          "ret_diario_activo_pct": 0.043,
+          "modelo_operaciones": 0,
+          "modelo_acierto_pct": null,
+          "modelo_ret_medio_pct": null,
+          "cruce_operaciones": 2,
+          "cruce_acierto_pct": 0.0,
+          "cruce_ret_medio_pct": -10.18
+        },
+        {
+          "regimen": "alcista/normal",
+          "dias_par": 411,
+          "ret_diario_activo_pct": 0.078,
+          "modelo_operaciones": 0,
+          "modelo_acierto_pct": null,
+          "modelo_ret_medio_pct": null,
+          "cruce_operaciones": 0,
+          "cruce_acierto_pct": null,
+          "cruce_ret_medio_pct": null
+        },
+        {
+          "regimen": "bajista/alta",
+          "dias_par": 290,
+          "ret_diario_activo_pct": 0.048,
+          "modelo_operaciones": 0,
+          "modelo_acierto_pct": null,
+          "modelo_ret_medio_pct": null,
+          "cruce_operaciones": 1,
+          "cruce_acierto_pct": 0.0,
+          "cruce_ret_medio_pct": -7.96
+        },
+        {
+          "regimen": "bajista/normal",
+          "dias_par": 370,
+          "ret_diario_activo_pct": -0.197,
+          "modelo_operaciones": 0,
+          "modelo_acierto_pct": null,
+          "modelo_ret_medio_pct": null,
+          "cruce_operaciones": 2,
+          "cruce_acierto_pct": 50.0,
+          "cruce_ret_medio_pct": 2.94
+        },
+        {
+          "regimen": "lateral/alta",
+          "dias_par": 60,
+          "ret_diario_activo_pct": -0.149,
+          "modelo_operaciones": 0,
+          "modelo_acierto_pct": null,
+          "modelo_ret_medio_pct": null,
+          "cruce_operaciones": 1,
+          "cruce_acierto_pct": 0.0,
+          "cruce_ret_medio_pct": -11.86
+        },
+        {
+          "regimen": "lateral/normal",
+          "dias_par": 186,
+          "ret_diario_activo_pct": 0.184,
+          "modelo_operaciones": 4,
+          "modelo_acierto_pct": 25.0,
+          "modelo_ret_medio_pct": -5.66,
+          "cruce_operaciones": 2,
+          "cruce_acierto_pct": 0.0,
+          "cruce_ret_medio_pct": -7.77
+        }
+      ]
+    },
+    {
+      "periodo": "F1",
+      "desde": "2022-04-25",
+      "hasta": "2022-12-19",
+      "pasos": 239,
+      "modelo_origen": "regresión lineal reentrenada con el entrenamiento del pliegue (hasta 2022-04-04)",
+      "perfiles": {
+        "protocolo": {
+          "modelo": {
+            "rendimiento_neto_pct": -0.239,
+            "sharpe": -0.459,
+            "max_drawdown_pct": 0.513,
+            "operaciones_cerradas": 14,
+            "win_rate_pct": 42.86,
+            "win_rate_ic95_pct": [
+              21.4,
+              67.4
+            ],
+            "profit_factor": 0.627,
+            "costos_totales": 21.9461,
+            "exposicion_media_pct": 0.37
+          },
+          "comprar_y_mantener": {
+            "rendimiento_neto_pct": -70.159,
+            "sharpe": -1.735,
+            "max_drawdown_pct": 70.159,
+            "operaciones_cerradas": 4,
+            "win_rate_pct": 0.0,
+            "win_rate_ic95_pct": [
+              0.0,
+              49.0
+            ],
+            "profit_factor": 0.0,
+            "costos_totales": 45.4262,
+            "exposicion_media_pct": 100.0
+          },
+          "cruce_sma10_30": {
+            "rendimiento_neto_pct": -0.757,
+            "sharpe": -1.999,
+            "max_drawdown_pct": 0.816,
+            "operaciones_cerradas": 4,
+            "win_rate_pct": 0.0,
+            "win_rate_ic95_pct": [
+              0.0,
+              49.0
+            ],
+            "profit_factor": 0.0,
+            "costos_totales": 6.2376,
+            "exposicion_media_pct": 0.15
+          },
+          "azar": {
+            "pnl_modelo_usdt": -119.65,
+            "percentil": 60.8,
+            "p_valor": 0.3926,
+            "mediana": -194.62,
+            "p5": -679.08,
+            "p95": 294.57,
+            "corridas": 1000,
+            "rend_mediana_pct": -0.389
+          }
+        },
+        "academico": {
+          "modelo": {
+            "rendimiento_neto_pct": -0.295,
+            "sharpe": -0.578,
+            "max_drawdown_pct": 0.557,
+            "operaciones_cerradas": 14,
+            "win_rate_pct": 35.71,
+            "win_rate_ic95_pct": [
+              16.3,
+              61.2
+            ],
+            "profit_factor": 0.559,
+            "costos_totales": 52.2709,
+            "exposicion_media_pct": 0.36
+          },
+          "comprar_y_mantener": {
+            "rendimiento_neto_pct": -70.219,
+            "sharpe": -1.738,
+            "max_drawdown_pct": 70.219,
+            "operaciones_cerradas": 4,
+            "win_rate_pct": 0.0,
+            "win_rate_ic95_pct": [
+              0.0,
+              49.0
+            ],
+            "profit_factor": 0.0,
+            "costos_totales": 110.2361,
+            "exposicion_media_pct": 100.0
+          },
+          "cruce_sma10_30": {
+            "rendimiento_neto_pct": -0.758,
+            "sharpe": -2.01,
+            "max_drawdown_pct": 0.815,
+            "operaciones_cerradas": 4,
+            "win_rate_pct": 0.0,
+            "win_rate_ic95_pct": [
+              0.0,
+              49.0
+            ],
+            "profit_factor": 0.0,
+            "costos_totales": 14.8197,
+            "exposicion_media_pct": 0.15
+          },
+          "azar": {
+            "pnl_modelo_usdt": -147.61,
+            "percentil": 61.0,
+            "p_valor": 0.3906,
+            "mediana": -221.78,
+            "p5": -696.43,
+            "p95": 257.66,
+            "corridas": 1000,
+            "rend_mediana_pct": -0.444
+          }
+        },
+        "mexc_verificar": {
+          "modelo": {
+            "rendimiento_neto_pct": -0.268,
+            "sharpe": -0.518,
+            "max_drawdown_pct": 0.535,
+            "operaciones_cerradas": 14,
+            "win_rate_pct": 35.71,
+            "win_rate_ic95_pct": [
+              16.3,
+              61.2
+            ],
+            "profit_factor": 0.592,
+            "costos_totales": 37.2551,
+            "exposicion_media_pct": 0.37
+          },
+          "comprar_y_mantener": {
+            "rendimiento_neto_pct": -70.189,
+            "sharpe": -1.737,
+            "max_drawdown_pct": 70.189,
+            "operaciones_cerradas": 4,
+            "win_rate_pct": 0.0,
+            "win_rate_ic95_pct": [
+              0.0,
+              49.0
+            ],
+            "profit_factor": 0.0,
+            "costos_totales": 77.8474,
+            "exposicion_media_pct": 100.0
+          },
+          "cruce_sma10_30": {
+            "rendimiento_neto_pct": -0.757,
+            "sharpe": -2.005,
+            "max_drawdown_pct": 0.816,
+            "operaciones_cerradas": 4,
+            "win_rate_pct": 0.0,
+            "win_rate_ic95_pct": [
+              0.0,
+              49.0
+            ],
+            "profit_factor": 0.0,
+            "costos_totales": 10.5757,
+            "exposicion_media_pct": 0.15
+          },
+          "azar": {
+            "pnl_modelo_usdt": -133.76,
+            "percentil": 60.8,
+            "p_valor": 0.3926,
+            "mediana": -208.3,
+            "p5": -687.71,
+            "p95": 275.85,
+            "corridas": 1000,
+            "rend_mediana_pct": -0.417
+          }
+        }
+      },
+      "regimen": [
+        {
+          "regimen": "alcista/normal",
+          "dias_par": 120,
+          "ret_diario_activo_pct": -0.676,
+          "modelo_operaciones": 6,
+          "modelo_acierto_pct": 33.3,
+          "modelo_ret_medio_pct": -0.85,
+          "cruce_operaciones": 0,
+          "cruce_acierto_pct": null,
+          "cruce_ret_medio_pct": null
+        },
+        {
+          "regimen": "bajista/alta",
+          "dias_par": 177,
+          "ret_diario_activo_pct": -0.481,
+          "modelo_operaciones": 0,
+          "modelo_acierto_pct": null,
+          "modelo_ret_medio_pct": null,
+          "cruce_operaciones": 1,
+          "cruce_acierto_pct": 0.0,
+          "cruce_ret_medio_pct": -0.98
+        },
+        {
+          "regimen": "bajista/normal",
+          "dias_par": 532,
+          "ret_diario_activo_pct": -0.285,
+          "modelo_operaciones": 0,
+          "modelo_acierto_pct": null,
+          "modelo_ret_medio_pct": null,
+          "cruce_operaciones": 3,
+          "cruce_acierto_pct": 0.0,
+          "cruce_ret_medio_pct": -10.46
+        },
+        {
+          "regimen": "lateral/alta",
+          "dias_par": 15,
+          "ret_diario_activo_pct": 1.105,
+          "modelo_operaciones": 0,
+          "modelo_acierto_pct": null,
+          "modelo_ret_medio_pct": null,
+          "cruce_operaciones": 0,
+          "cruce_acierto_pct": null,
+          "cruce_ret_medio_pct": null
+        },
+        {
+          "regimen": "lateral/normal",
+          "dias_par": 112,
+          "ret_diario_activo_pct": -0.836,
+          "modelo_operaciones": 8,
+          "modelo_acierto_pct": 37.5,
+          "modelo_ret_medio_pct": -0.73,
+          "cruce_operaciones": 0,
+          "cruce_acierto_pct": null,
+          "cruce_ret_medio_pct": null
+        }
+      ]
+    },
+    {
+      "periodo": "F2",
+      "desde": "2022-12-20",
+      "hasta": "2023-08-15",
+      "pasos": 239,
+      "modelo_origen": "regresión lineal reentrenada con el entrenamiento del pliegue (hasta 2022-11-29)",
+      "perfiles": {
+        "protocolo": {
+          "modelo": {
+            "rendimiento_neto_pct": 1.672,
+            "sharpe": 1.08,
+            "max_drawdown_pct": 1.071,
+            "operaciones_cerradas": 33,
+            "win_rate_pct": 69.7,
+            "win_rate_ic95_pct": [
+              52.7,
+              82.6
+            ],
+            "profit_factor": 1.959,
+            "costos_totales": 100.1268,
+            "exposicion_media_pct": 1.49
+          },
+          "comprar_y_mantener": {
+            "rendimiento_neto_pct": 56.654,
+            "sharpe": 1.479,
+            "max_drawdown_pct": 31.338,
+            "operaciones_cerradas": 4,
+            "win_rate_pct": 100.0,
+            "win_rate_ic95_pct": [
+              51.0,
+              100.0
+            ],
+            "profit_factor": null,
+            "costos_totales": 89.8425,
+            "exposicion_media_pct": 100.0
+          },
+          "cruce_sma10_30": {
+            "rendimiento_neto_pct": 2.376,
+            "sharpe": 1.389,
+            "max_drawdown_pct": 0.981,
+            "operaciones_cerradas": 20,
+            "win_rate_pct": 60.0,
+            "win_rate_ic95_pct": [
+              38.7,
+              78.1
+            ],
+            "profit_factor": 2.691,
+            "costos_totales": 41.0813,
+            "exposicion_media_pct": 1.55
+          },
+          "azar": {
+            "pnl_modelo_usdt": 836.23,
+            "percentil": 81.1,
+            "p_valor": 0.1898,
+            "mediana": 289.99,
+            "p5": -587.4,
+            "p95": 1361.71,
+            "corridas": 1000,
+            "rend_mediana_pct": 0.58
+          }
+        },
+        "academico": {
+          "modelo": {
+            "rendimiento_neto_pct": 2.091,
+            "sharpe": 1.696,
+            "max_drawdown_pct": 0.606,
+            "operaciones_cerradas": 29,
+            "win_rate_pct": 65.52,
+            "win_rate_ic95_pct": [
+              47.3,
+              80.1
+            ],
+            "profit_factor": 3.82,
+            "costos_totales": 203.2381,
+            "exposicion_media_pct": 1.33
+          },
+          "comprar_y_mantener": {
+            "rendimiento_neto_pct": 56.341,
+            "sharpe": 1.474,
+            "max_drawdown_pct": 31.338,
+            "operaciones_cerradas": 4,
+            "win_rate_pct": 100.0,
+            "win_rate_ic95_pct": [
+              51.0,
+              100.0
+            ],
+            "profit_factor": null,
+            "costos_totales": 217.9519,
+            "exposicion_media_pct": 100.0
+          },
+          "cruce_sma10_30": {
+            "rendimiento_neto_pct": 2.164,
+            "sharpe": 1.306,
+            "max_drawdown_pct": 1.007,
+            "operaciones_cerradas": 20,
+            "win_rate_pct": 60.0,
+            "win_rate_ic95_pct": [
+              38.7,
+              78.1
+            ],
+            "profit_factor": 2.523,
+            "costos_totales": 109.0698,
+            "exposicion_media_pct": 1.5
+          },
+          "azar": {
+            "pnl_modelo_usdt": 1045.7,
+            "percentil": 94.3,
+            "p_valor": 0.0579,
+            "mediana": 172.21,
+            "p5": -655.56,
+            "p95": 1079.66,
+            "corridas": 1000,
+            "rend_mediana_pct": 0.344
+          }
+        },
+        "mexc_verificar": {
+          "modelo": {
+            "rendimiento_neto_pct": 2.27,
+            "sharpe": 1.797,
+            "max_drawdown_pct": 0.615,
+            "operaciones_cerradas": 29,
+            "win_rate_pct": 68.97,
+            "win_rate_ic95_pct": [
+              50.8,
+              82.7
+            ],
+            "profit_factor": 4.153,
+            "costos_totales": 142.2801,
+            "exposicion_media_pct": 1.36
+          },
+          "comprar_y_mantener": {
+            "rendimiento_neto_pct": 56.498,
+            "sharpe": 1.476,
+            "max_drawdown_pct": 31.338,
+            "operaciones_cerradas": 4,
+            "win_rate_pct": 100.0,
+            "win_rate_ic95_pct": [
+              51.0,
+              100.0
+            ],
+            "profit_factor": null,
+            "costos_totales": 153.9289,
+            "exposicion_media_pct": 100.0
+          },
+          "cruce_sma10_30": {
+            "rendimiento_neto_pct": 2.281,
+            "sharpe": 1.353,
+            "max_drawdown_pct": 0.993,
+            "operaciones_cerradas": 20,
+            "win_rate_pct": 60.0,
+            "win_rate_ic95_pct": [
+              38.7,
+              78.1
+            ],
+            "profit_factor": 2.614,
+            "costos_totales": 69.2807,
+            "exposicion_media_pct": 1.52
+          },
+          "azar": {
+            "pnl_modelo_usdt": 1135.21,
+            "percentil": 94.3,
+            "p_valor": 0.0579,
+            "mediana": 236.14,
+            "p5": -612.66,
+            "p95": 1167.53,
+            "corridas": 1000,
+            "rend_mediana_pct": 0.472
+          }
+        }
+      },
+      "regimen": [
+        {
+          "regimen": "alcista/alta",
+          "dias_par": 46,
+          "ret_diario_activo_pct": -0.145,
+          "modelo_operaciones": 0,
+          "modelo_acierto_pct": null,
+          "modelo_ret_medio_pct": null,
+          "cruce_operaciones": 0,
+          "cruce_acierto_pct": null,
+          "cruce_ret_medio_pct": null
+        },
+        {
+          "regimen": "alcista/normal",
+          "dias_par": 401,
+          "ret_diario_activo_pct": 0.066,
+          "modelo_operaciones": 18,
+          "modelo_acierto_pct": 55.6,
+          "modelo_ret_medio_pct": -0.14,
+          "cruce_operaciones": 13,
+          "cruce_acierto_pct": 61.5,
+          "cruce_ret_medio_pct": 1.33
+        },
+        {
+          "regimen": "bajista/alta",
+          "dias_par": 43,
+          "ret_diario_activo_pct": 1.67,
+          "modelo_operaciones": 0,
+          "modelo_acierto_pct": null,
+          "modelo_ret_medio_pct": null,
+          "cruce_operaciones": 0,
+          "cruce_acierto_pct": null,
+          "cruce_ret_medio_pct": null
+        },
+        {
+          "regimen": "bajista/normal",
+          "dias_par": 290,
+          "ret_diario_activo_pct": 0.194,
+          "modelo_operaciones": 0,
+          "modelo_acierto_pct": null,
+          "modelo_ret_medio_pct": null,
+          "cruce_operaciones": 2,
+          "cruce_acierto_pct": 0.0,
+          "cruce_ret_medio_pct": -0.82
+        },
+        {
+          "regimen": "lateral/alta",
+          "dias_par": 29,
+          "ret_diario_activo_pct": 0.604,
+          "modelo_operaciones": 0,
+          "modelo_acierto_pct": null,
+          "modelo_ret_medio_pct": null,
+          "cruce_operaciones": 0,
+          "cruce_acierto_pct": null,
+          "cruce_ret_medio_pct": null
+        },
+        {
+          "regimen": "lateral/normal",
+          "dias_par": 147,
+          "ret_diario_activo_pct": 0.429,
+          "modelo_operaciones": 11,
+          "modelo_acierto_pct": 81.8,
+          "modelo_ret_medio_pct": 4.08,
+          "cruce_operaciones": 5,
+          "cruce_acierto_pct": 80.0,
+          "cruce_ret_medio_pct": 11.73
+        }
+      ]
+    },
+    {
+      "periodo": "F3",
+      "desde": "2023-08-16",
+      "hasta": "2024-04-10",
+      "pasos": 239,
+      "modelo_origen": "regresión lineal reentrenada con el entrenamiento del pliegue (hasta 2023-07-26)",
+      "perfiles": {
+        "protocolo": {
+          "modelo": {
+            "rendimiento_neto_pct": -0.611,
+            "sharpe": -1.827,
+            "max_drawdown_pct": 0.611,
+            "operaciones_cerradas": 7,
+            "win_rate_pct": 28.57,
+            "win_rate_ic95_pct": [
+              8.2,
+              64.1
+            ],
+            "profit_factor": 0.034,
+            "costos_totales": 28.6299,
+            "exposicion_media_pct": 0.31
+          },
+          "comprar_y_mantener": {
+            "rendimiento_neto_pct": 253.232,
+            "sharpe": 3.339,
+            "max_drawdown_pct": 22.05,
+            "operaciones_cerradas": 4,
+            "win_rate_pct": 100.0,
+            "win_rate_ic95_pct": [
+              51.0,
+              100.0
+            ],
+            "profit_factor": null,
+            "costos_totales": 158.6931,
+            "exposicion_media_pct": 100.0
+          },
+          "cruce_sma10_30": {
+            "rendimiento_neto_pct": 0.879,
+            "sharpe": 0.859,
+            "max_drawdown_pct": 1.129,
+            "operaciones_cerradas": 10,
+            "win_rate_pct": 50.0,
+            "win_rate_ic95_pct": [
+              23.7,
+              76.3
+            ],
+            "profit_factor": 2.079,
+            "costos_totales": 31.4378,
+            "exposicion_media_pct": 1.28
+          },
+          "azar": {
+            "pnl_modelo_usdt": -305.67,
+            "percentil": 5.5,
+            "p_valor": 0.9451,
+            "mediana": 126.25,
+            "p5": -325.77,
+            "p95": 663.01,
+            "corridas": 1000,
+            "rend_mediana_pct": 0.253
+          }
+        },
+        "academico": {
+          "modelo": {
+            "rendimiento_neto_pct": -0.56,
+            "sharpe": -1.766,
+            "max_drawdown_pct": 0.56,
+            "operaciones_cerradas": 5,
+            "win_rate_pct": 0.0,
+            "win_rate_ic95_pct": [
+              0.0,
+              43.4
+            ],
+            "profit_factor": 0.0,
+            "costos_totales": 52.0324,
+            "exposicion_media_pct": 0.23
+          },
+          "comprar_y_mantener": {
+            "rendimiento_neto_pct": 252.525,
+            "sharpe": 3.334,
+            "max_drawdown_pct": 22.05,
+            "operaciones_cerradas": 4,
+            "win_rate_pct": 100.0,
+            "win_rate_ic95_pct": [
+              51.0,
+              100.0
+            ],
+            "profit_factor": null,
+            "costos_totales": 384.9228,
+            "exposicion_media_pct": 100.0
+          },
+          "cruce_sma10_30": {
+            "rendimiento_neto_pct": 0.76,
+            "sharpe": 0.774,
+            "max_drawdown_pct": 1.128,
+            "operaciones_cerradas": 10,
+            "win_rate_pct": 50.0,
+            "win_rate_ic95_pct": [
+              23.7,
+              76.3
+            ],
+            "profit_factor": 1.914,
+            "costos_totales": 79.0267,
+            "exposicion_media_pct": 1.23
+          },
+          "azar": {
+            "pnl_modelo_usdt": -279.95,
+            "percentil": 6.3,
+            "p_valor": 0.9371,
+            "mediana": 54.66,
+            "p5": -308.98,
+            "p95": 423.42,
+            "corridas": 1000,
+            "rend_mediana_pct": 0.109
+          }
+        },
+        "mexc_verificar": {
+          "modelo": {
+            "rendimiento_neto_pct": -0.543,
+            "sharpe": -1.697,
+            "max_drawdown_pct": 0.543,
+            "operaciones_cerradas": 5,
+            "win_rate_pct": 0.0,
+            "win_rate_ic95_pct": [
+              0.0,
+              43.4
+            ],
+            "profit_factor": 0.0,
+            "costos_totales": 37.6911,
+            "exposicion_media_pct": 0.24
+          },
+          "comprar_y_mantener": {
+            "rendimiento_neto_pct": 252.877,
+            "sharpe": 3.336,
+            "max_drawdown_pct": 22.05,
+            "operaciones_cerradas": 4,
+            "win_rate_pct": 100.0,
+            "win_rate_ic95_pct": [
+              51.0,
+              100.0
+            ],
+            "profit_factor": null,
+            "costos_totales": 271.8632,
+            "exposicion_media_pct": 100.0
+          },
+          "cruce_sma10_30": {
+            "rendimiento_neto_pct": 0.825,
+            "sharpe": 0.821,
+            "max_drawdown_pct": 1.128,
+            "operaciones_cerradas": 10,
+            "win_rate_pct": 50.0,
+            "win_rate_ic95_pct": [
+              23.7,
+              76.3
+            ],
+            "profit_factor": 2.002,
+            "costos_totales": 52.6871,
+            "exposicion_media_pct": 1.25
+          },
+          "azar": {
+            "pnl_modelo_usdt": -271.34,
+            "percentil": 6.3,
+            "p_valor": 0.9371,
+            "mediana": 71.77,
+            "p5": -302.03,
+            "p95": 450.49,
+            "corridas": 1000,
+            "rend_mediana_pct": 0.144
+          }
+        }
+      },
+      "regimen": [
+        {
+          "regimen": "alcista/alta",
+          "dias_par": 300,
+          "ret_diario_activo_pct": 0.246,
+          "modelo_operaciones": 0,
+          "modelo_acierto_pct": null,
+          "modelo_ret_medio_pct": null,
+          "cruce_operaciones": 0,
+          "cruce_acierto_pct": null,
+          "cruce_ret_medio_pct": null
+        },
+        {
+          "regimen": "alcista/normal",
+          "dias_par": 297,
+          "ret_diario_activo_pct": 1.092,
+          "modelo_operaciones": 1,
+          "modelo_acierto_pct": 0.0,
+          "modelo_ret_medio_pct": -1.09,
+          "cruce_operaciones": 1,
+          "cruce_acierto_pct": 100.0,
+          "cruce_ret_medio_pct": 15.22
+        },
+        {
+          "regimen": "bajista/alta",
+          "dias_par": 5,
+          "ret_diario_activo_pct": 1.556,
+          "modelo_operaciones": 0,
+          "modelo_acierto_pct": null,
+          "modelo_ret_medio_pct": null,
+          "cruce_operaciones": 0,
+          "cruce_acierto_pct": null,
+          "cruce_ret_medio_pct": null
+        },
+        {
+          "regimen": "bajista/normal",
+          "dias_par": 235,
+          "ret_diario_activo_pct": 0.077,
+          "modelo_operaciones": 0,
+          "modelo_acierto_pct": null,
+          "modelo_ret_medio_pct": null,
+          "cruce_operaciones": 4,
+          "cruce_acierto_pct": 50.0,
+          "cruce_ret_medio_pct": 3.01
+        },
+        {
+          "regimen": "lateral/alta",
+          "dias_par": 33,
+          "ret_diario_activo_pct": 1.024,
+          "modelo_operaciones": 0,
+          "modelo_acierto_pct": null,
+          "modelo_ret_medio_pct": null,
+          "cruce_operaciones": 0,
+          "cruce_acierto_pct": null,
+          "cruce_ret_medio_pct": null
+        },
+        {
+          "regimen": "lateral/normal",
+          "dias_par": 86,
+          "ret_diario_activo_pct": 0.529,
+          "modelo_operaciones": 4,
+          "modelo_acierto_pct": 0.0,
+          "modelo_ret_medio_pct": -2.08,
+          "cruce_operaciones": 5,
+          "cruce_acierto_pct": 40.0,
+          "cruce_ret_medio_pct": -0.28
+        }
+      ]
+    },
+    {
+      "periodo": "F4",
+      "desde": "2024-04-11",
+      "hasta": "2024-12-05",
+      "pasos": 239,
+      "modelo_origen": "regresión lineal reentrenada con el entrenamiento del pliegue (hasta 2024-03-21)",
+      "perfiles": {
+        "protocolo": {
+          "modelo": {
+            "rendimiento_neto_pct": -0.151,
+            "sharpe": -0.323,
+            "max_drawdown_pct": 0.762,
+            "operaciones_cerradas": 8,
+            "win_rate_pct": 37.5,
+            "win_rate_ic95_pct": [
+              13.7,
+              69.4
+            ],
+            "profit_factor": 0.786,
+            "costos_totales": 18.3683,
+            "exposicion_media_pct": 0.26
+          },
+          "comprar_y_mantener": {
+            "rendimiento_neto_pct": 45.117,
+            "sharpe": 1.236,
+            "max_drawdown_pct": 33.374,
+            "operaciones_cerradas": 4,
+            "win_rate_pct": 100.0,
+            "win_rate_ic95_pct": [
+              51.0,
+              100.0
+            ],
+            "profit_factor": null,
+            "costos_totales": 85.7998,
+            "exposicion_media_pct": 100.0
+          },
+          "cruce_sma10_30": {
+            "rendimiento_neto_pct": -0.506,
+            "sharpe": -1.677,
+            "max_drawdown_pct": 0.521,
+            "operaciones_cerradas": 3,
+            "win_rate_pct": 0.0,
+            "win_rate_ic95_pct": [
+              0.0,
+              56.2
+            ],
+            "profit_factor": 0.0,
+            "costos_totales": 6.5921,
+            "exposicion_media_pct": 0.06
+          },
+          "azar": {
+            "pnl_modelo_usdt": -75.43,
+            "percentil": 28.8,
+            "p_valor": 0.7123,
+            "mediana": 36.56,
+            "p5": -310.94,
+            "p95": 429.69,
+            "corridas": 1000,
+            "rend_mediana_pct": 0.073
+          }
+        },
+        "academico": {
+          "modelo": {
+            "rendimiento_neto_pct": -0.199,
+            "sharpe": -0.432,
+            "max_drawdown_pct": 0.777,
+            "operaciones_cerradas": 8,
+            "win_rate_pct": 37.5,
+            "win_rate_ic95_pct": [
+              13.7,
+              69.4
+            ],
+            "profit_factor": 0.722,
+            "costos_totales": 43.3612,
+            "exposicion_media_pct": 0.25
+          },
+          "comprar_y_mantener": {
+            "rendimiento_neto_pct": 44.827,
+            "sharpe": 1.231,
+            "max_drawdown_pct": 33.387,
+            "operaciones_cerradas": 4,
+            "win_rate_pct": 100.0,
+            "win_rate_ic95_pct": [
+              51.0,
+              100.0
+            ],
+            "profit_factor": null,
+            "costos_totales": 208.1494,
+            "exposicion_media_pct": 100.0
+          },
+          "cruce_sma10_30": {
+            "rendimiento_neto_pct": -0.511,
+            "sharpe": -1.701,
+            "max_drawdown_pct": 0.522,
+            "operaciones_cerradas": 3,
+            "win_rate_pct": 0.0,
+            "win_rate_ic95_pct": [
+              0.0,
+              56.2
+            ],
+            "profit_factor": 0.0,
+            "costos_totales": 15.5848,
+            "exposicion_media_pct": 0.06
+          },
+          "azar": {
+            "pnl_modelo_usdt": -99.46,
+            "percentil": 28.5,
+            "p_valor": 0.7153,
+            "mediana": 10.7,
+            "p5": -326.98,
+            "p95": 393.08,
+            "corridas": 1000,
+            "rend_mediana_pct": 0.021
+          }
+        },
+        "mexc_verificar": {
+          "modelo": {
+            "rendimiento_neto_pct": -0.175,
+            "sharpe": -0.378,
+            "max_drawdown_pct": 0.77,
+            "operaciones_cerradas": 8,
+            "win_rate_pct": 37.5,
+            "win_rate_ic95_pct": [
+              13.7,
+              69.4
+            ],
+            "profit_factor": 0.753,
+            "costos_totales": 31.0402,
+            "exposicion_media_pct": 0.25
+          },
+          "comprar_y_mantener": {
+            "rendimiento_neto_pct": 44.973,
+            "sharpe": 1.234,
+            "max_drawdown_pct": 33.375,
+            "operaciones_cerradas": 4,
+            "win_rate_pct": 100.0,
+            "win_rate_ic95_pct": [
+              51.0,
+              100.0
+            ],
+            "profit_factor": null,
+            "costos_totales": 147.0067,
+            "exposicion_media_pct": 100.0
+          },
+          "cruce_sma10_30": {
+            "rendimiento_neto_pct": -0.508,
+            "sharpe": -1.689,
+            "max_drawdown_pct": 0.522,
+            "operaciones_cerradas": 3,
+            "win_rate_pct": 0.0,
+            "win_rate_ic95_pct": [
+              0.0,
+              56.2
+            ],
+            "profit_factor": 0.0,
+            "costos_totales": 11.149,
+            "exposicion_media_pct": 0.06
+          },
+          "azar": {
+            "pnl_modelo_usdt": -87.59,
+            "percentil": 28.7,
+            "p_valor": 0.7133,
+            "mediana": 23.59,
+            "p5": -319.01,
+            "p95": 411.17,
+            "corridas": 1000,
+            "rend_mediana_pct": 0.047
+          }
+        }
+      },
+      "regimen": [
+        {
+          "regimen": "alcista/alta",
+          "dias_par": 33,
+          "ret_diario_activo_pct": 2.277,
+          "modelo_operaciones": 0,
+          "modelo_acierto_pct": null,
+          "modelo_ret_medio_pct": null,
+          "cruce_operaciones": 0,
+          "cruce_acierto_pct": null,
+          "cruce_ret_medio_pct": null
+        },
+        {
+          "regimen": "alcista/normal",
+          "dias_par": 287,
+          "ret_diario_activo_pct": 0.073,
+          "modelo_operaciones": 1,
+          "modelo_acierto_pct": 0.0,
+          "modelo_ret_medio_pct": -3.74,
+          "cruce_operaciones": 2,
+          "cruce_acierto_pct": 0.0,
+          "cruce_ret_medio_pct": -7.46
+        },
+        {
+          "regimen": "bajista/alta",
+          "dias_par": 83,
+          "ret_diario_activo_pct": 0.753,
+          "modelo_operaciones": 0,
+          "modelo_acierto_pct": null,
+          "modelo_ret_medio_pct": null,
+          "cruce_operaciones": 0,
+          "cruce_acierto_pct": null,
+          "cruce_ret_medio_pct": null
+        },
+        {
+          "regimen": "bajista/normal",
+          "dias_par": 324,
+          "ret_diario_activo_pct": 0.063,
+          "modelo_operaciones": 0,
+          "modelo_acierto_pct": null,
+          "modelo_ret_medio_pct": null,
+          "cruce_operaciones": 0,
+          "cruce_acierto_pct": null,
+          "cruce_ret_medio_pct": null
+        },
+        {
+          "regimen": "lateral/alta",
+          "dias_par": 39,
+          "ret_diario_activo_pct": 0.037,
+          "modelo_operaciones": 0,
+          "modelo_acierto_pct": null,
+          "modelo_ret_medio_pct": null,
+          "cruce_operaciones": 1,
+          "cruce_acierto_pct": 0.0,
+          "cruce_ret_medio_pct": -0.54
+        },
+        {
+          "regimen": "lateral/normal",
+          "dias_par": 190,
+          "ret_diario_activo_pct": 0.169,
+          "modelo_operaciones": 7,
+          "modelo_acierto_pct": 42.9,
+          "modelo_ret_medio_pct": -0.54,
+          "cruce_operaciones": 0,
+          "cruce_acierto_pct": null,
+          "cruce_ret_medio_pct": null
+        }
+      ]
+    }
+  ]
+}

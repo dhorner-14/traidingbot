@@ -1,0 +1,121 @@
+{
+  "generado": "2026-11-30T01:44:03+00:00",
+  "gap_dias": 20,
+  "lags": 20,
+  "max_hold_days": 10,
+  "sl_atr": 1.5,
+  "tp_atr": 3.0,
+  "perfil_costos": "academico",
+  "simbolos": {
+    "BTCUSDT": {
+      "TR": {
+        "filas": 1592,
+        "utilizables": 1592,
+        "descartadas": {},
+        "resultados": {
+          "take_profit": 293,
+          "tiempo": 698,
+          "stop_loss": 601
+        },
+        "tasa_tp_antes_que_sl": 0.184
+      },
+      "VA": {
+        "filas": 325,
+        "utilizables": 325,
+        "descartadas": {},
+        "resultados": {
+          "tiempo": 118,
+          "stop_loss": 159,
+          "take_profit": 48
+        },
+        "tasa_tp_antes_que_sl": 0.1477
+      },
+      "purga_TR_VA": 20,
+      "purga_VA_TE": 20,
+      "TR_vs_VA_sin_traslape": true
+    },
+    "ETHUSDT": {
+      "TR": {
+        "filas": 1592,
+        "utilizables": 1592,
+        "descartadas": {},
+        "resultados": {
+          "take_profit": 294,
+          "stop_loss": 640,
+          "tiempo": 658
+        },
+        "tasa_tp_antes_que_sl": 0.1847
+      },
+      "VA": {
+        "filas": 325,
+        "utilizables": 325,
+        "descartadas": {},
+        "resultados": {
+          "tiempo": 129,
+          "stop_loss": 150,
+          "take_profit": 46
+        },
+        "tasa_tp_antes_que_sl": 0.1415
+      },
+      "purga_TR_VA": 20,
+      "purga_VA_TE": 20,
+      "TR_vs_VA_sin_traslape": true
+    },
+    "SOLUSDT": {
+      "TR": {
+        "filas": 1592,
+        "utilizables": 1563,
+        "descartadas": {
+          "calentamiento": 29
+        },
+        "resultados": {
+          "take_profit": 338,
+          "stop_loss": 614,
+          "tiempo": 611
+        },
+        "tasa_tp_antes_que_sl": 0.2163
+      },
+      "VA": {
+        "filas": 325,
+        "utilizables": 325,
+        "descartadas": {},
+        "resultados": {
+          "tiempo": 124,
+          "stop_loss": 151,
+          "take_profit": 50
+        },
+        "tasa_tp_antes_que_sl": 0.1538
+      },
+      "purga_TR_VA": 20,
+      "purga_VA_TE": 20,
+      "TR_vs_VA_sin_traslape": true
+    },
+    "ADAUSDT": {
+      "TR": {
+        "filas": 1592,
+        "utilizables": 1592,
+        "descartadas": {},
+        "resultados": {
+          "stop_loss": 665,
+          "tiempo": 636,
+          "take_profit": 291
+        },
+        "tasa_tp_antes_que_sl": 0.1828
+      },
+      "VA": {
+        "filas": 325,
+        "utilizables": 325,
+        "descartadas": {},
+        "resultados": {
+          "tiempo": 142,
+          "take_profit": 43,
+          "stop_loss": 140
+        },
+        "tasa_tp_antes_que_sl": 0.1323
+      },
+      "purga_TR_VA": 20,
+      "purga_VA_TE": 20,
+      "TR_vs_VA_sin_traslape": true
+    }
+  }
+}

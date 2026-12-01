@@ -1,0 +1,310 @@
+{
+  "meta": {
+    "generado": "2026-11-30",
+    "commit": "6cc7814 + cambios locales sin commitear",
+    "perfil": "academico",
+    "provisional": true,
+    "colab": "pendientes (Colab T4)",
+    "python": "3.12.5"
+  },
+  "entorno_colab": null,
+  "p_min": 0.3,
+  "filas": [
+    {
+      "modelo": "tasa_base",
+      "semillas": 1,
+      "brier_medio": 0.14373972208894883,
+      "brier_se": 0.021411787012230905,
+      "brier_va": 0.12545673037021415,
+      "logloss_va": 0.4198565375790008,
+      "auc_va": 0.5,
+      "auc_medio_pliegues": null,
+      "exactitud_va": 0.8561538461538462,
+      "pnl_va": 0.0,
+      "pnl_se": 0.0,
+      "sharpe_va": null,
+      "operaciones_va": 0,
+      "acierto_va_pct": null,
+      "parametros": 1,
+      "tiempo_entrenamiento_s": 0.006,
+      "latencia_ms": 0.003
+    },
+    {
+      "modelo": "logistica",
+      "semillas": 1,
+      "brier_medio": 0.1379651950636761,
+      "brier_se": 0.01933250696948033,
+      "brier_va": 0.12171710448897267,
+      "logloss_va": 0.40100300770179614,
+      "auc_va": 0.6470732375282874,
+      "auc_medio_pliegues": 0.6091692966849948,
+      "exactitud_va": 0.8561538461538462,
+      "pnl_va": -0.192,
+      "pnl_se": 0.249,
+      "sharpe_va": -0.431,
+      "operaciones_va": 7,
+      "acierto_va_pct": 28.57,
+      "parametros": 29,
+      "tiempo_entrenamiento_s": 0.114,
+      "latencia_ms": 0.22
+    },
+    {
+      "modelo": "hgb",
+      "semillas": 1,
+      "brier_medio": 0.14278277610097975,
+      "brier_se": 0.020056456255605006,
+      "brier_va": 0.13045057452373734,
+      "logloss_va": 0.422737886484544,
+      "auc_va": 0.6109805843435144,
+      "auc_medio_pliegues": 0.583518410892903,
+      "exactitud_va": 0.8384615384615385,
+      "pnl_va": 0.424,
+      "pnl_se": 1.05,
+      "sharpe_va": 0.438,
+      "operaciones_va": 20,
+      "acierto_va_pct": 40.0,
+      "parametros": 2674,
+      "tiempo_entrenamiento_s": 1.081,
+      "latencia_ms": 3.994
+    }
+  ],
+  "seleccion": {
+    "elegido": "logistica",
+    "elegibles": [
+      "logistica"
+    ],
+    "dentro_de_1se": [
+      "logistica"
+    ],
+    "mejor_brier": "logistica",
+    "mejor_pnl": "logistica",
+    "motivo": "el más simple dentro de 1 error estándar del mejor en Brier medio y en PnL neto de VA"
+  },
+  "detalle": {
+    "tasa_base": {
+      "evaluaciones": {
+        "F1": {
+          "n": 956,
+          "brier": 0.08726858084407829,
+          "logloss": 0.33681776478333914,
+          "auc": 0.5,
+          "exactitud": 0.9320083682008368,
+          "tasa_real": 0.06799163179916318,
+          "p_media": 0.22258726899383996
+        },
+        "F2": {
+          "n": 956,
+          "brier": 0.14620418755471118,
+          "logloss": 0.468082971264548,
+          "auc": 0.5,
+          "exactitud": 0.8221757322175732,
+          "tasa_real": 0.17782426778242677,
+          "p_media": 0.1790032438808611
+        },
+        "F3": {
+          "n": 956,
+          "brier": 0.21878868979527308,
+          "logloss": 0.6403479564084948,
+          "auc": 0.5,
+          "exactitud": 0.7092050209205021,
+          "tasa_real": 0.2907949790794979,
+          "p_media": 0.17874396135265694
+        },
+        "F4": {
+          "n": 956,
+          "brier": 0.1409804218804674,
+          "logloss": 0.45640402743592945,
+          "auc": 0.5,
+          "exactitud": 0.8315899581589958,
+          "tasa_real": 0.1684100418410042,
+          "p_media": 0.19894399396567983
+        },
+        "VA": {
+          "n": 1300,
+          "brier": 0.12545673037021415,
+          "logloss": 0.4198565375790008,
+          "auc": 0.5,
+          "exactitud": 0.8561538461538462,
+          "tasa_real": 0.14384615384615385,
+          "p_media": 0.19182836409528317
+        }
+      },
+      "backtest_va": {
+        "rendimiento_neto_pct": 0.0,
+        "pnl_se_pct": 0.0,
+        "sharpe": null,
+        "operaciones": 0,
+        "acierto_pct": null,
+        "max_drawdown_pct": 0.0,
+        "pasos": 345
+      }
+    },
+    "logistica": {
+      "evaluaciones": {
+        "F1": {
+          "n": 956,
+          "brier": 0.08100498144087319,
+          "logloss": 0.3041311860837851,
+          "auc": 0.6368643701977036,
+          "exactitud": 0.9309623430962343,
+          "tasa_real": 0.06799163179916318,
+          "p_media": 0.18735169010664748
+        },
+        "F2": {
+          "n": 956,
+          "brier": 0.146933909904369,
+          "logloss": 0.4711276234536275,
+          "auc": 0.5350246969016614,
+          "exactitud": 0.8211297071129707,
+          "tasa_real": 0.17782426778242677,
+          "p_media": 0.1997334667799025
+        },
+        "F3": {
+          "n": 956,
+          "brier": 0.20027314855444936,
+          "logloss": 0.5838643997295795,
+          "auc": 0.6758823030071517,
+          "exactitud": 0.7060669456066946,
+          "tasa_real": 0.2907949790794979,
+          "p_media": 0.21931606657139846
+        },
+        "F4": {
+          "n": 956,
+          "brier": 0.1398968309297163,
+          "logloss": 0.45028106889599456,
+          "auc": 0.5889058166334623,
+          "exactitud": 0.8326359832635983,
+          "tasa_real": 0.1684100418410042,
+          "p_media": 0.20186951175469045
+        },
+        "VA": {
+          "n": 1300,
+          "brier": 0.12171710448897267,
+          "logloss": 0.40100300770179614,
+          "auc": 0.6470732375282874,
+          "exactitud": 0.8561538461538462,
+          "tasa_real": 0.14384615384615385,
+          "p_media": 0.1799781138107986
+        }
+      },
+      "backtest_va": {
+        "rendimiento_neto_pct": -0.192,
+        "pnl_se_pct": 0.249,
+        "sharpe": -0.431,
+        "operaciones": 7,
+        "acierto_pct": 28.57,
+        "max_drawdown_pct": 0.393,
+        "pasos": 345
+      }
+    },
+    "hgb": {
+      "evaluaciones": {
+        "F1": {
+          "n": 956,
+          "brier": 0.08197337479946498,
+          "logloss": 0.2962383096011857,
+          "auc": 0.6299058965725632,
+          "exactitud": 0.9225941422594143,
+          "tasa_real": 0.06799163179916318,
+          "p_media": 0.16875551264773134
+        },
+        "F2": {
+          "n": 956,
+          "brier": 0.15493708853400232,
+          "logloss": 0.5002426146123826,
+          "auc": 0.5078693309384822,
+          "exactitud": 0.8274058577405857,
+          "tasa_real": 0.17782426778242677,
+          "p_media": 0.21122048257574458
+        },
+        "F3": {
+          "n": 956,
+          "brier": 0.20635141308192476,
+          "logloss": 0.607396045230309,
+          "auc": 0.5953608794380425,
+          "exactitud": 0.7081589958158996,
+          "tasa_real": 0.2907949790794979,
+          "p_media": 0.22623738928939274
+        },
+        "F4": {
+          "n": 956,
+          "brier": 0.14020142956576942,
+          "logloss": 0.4520909630801108,
+          "auc": 0.6009375366225242,
+          "exactitud": 0.8305439330543933,
+          "tasa_real": 0.1684100418410042,
+          "p_media": 0.20014002482689688
+        },
+        "VA": {
+          "n": 1300,
+          "brier": 0.13045057452373734,
+          "logloss": 0.422737886484544,
+          "auc": 0.6109805843435144,
+          "exactitud": 0.8384615384615385,
+          "tasa_real": 0.14384615384615385,
+          "p_media": 0.19192173592687953
+        }
+      },
+      "backtest_va": {
+        "rendimiento_neto_pct": 0.424,
+        "pnl_se_pct": 1.05,
+        "sharpe": 0.438,
+        "operaciones": 20,
+        "acierto_pct": 40.0,
+        "max_drawdown_pct": 0.623,
+        "pasos": 345
+      }
+    }
+  },
+  "contrato_exportado": {
+    "contrato": "clasificador-v1 (el v2 con calibración y hash lo completa el WP-10)",
+    "modelo": "logistica",
+    "etiqueta": "tp_antes_que_sl",
+    "variables": [
+      "r_t-19",
+      "r_t-18",
+      "r_t-17",
+      "r_t-16",
+      "r_t-15",
+      "r_t-14",
+      "r_t-13",
+      "r_t-12",
+      "r_t-11",
+      "r_t-10",
+      "r_t-9",
+      "r_t-8",
+      "r_t-7",
+      "r_t-6",
+      "r_t-5",
+      "r_t-4",
+      "r_t-3",
+      "r_t-2",
+      "r_t-1",
+      "r_t-0",
+      "dist_sma20",
+      "dist_sma50",
+      "vol20",
+      "rsi14",
+      "macd_hist_rel",
+      "bb_pctb",
+      "atr_rel",
+      "vol_ratio20"
+    ],
+    "p_min_comparacion": 0.3,
+    "entrenamiento": {
+      "desde": "2020-07-28",
+      "hasta": "2024-12-05",
+      "filas": 6339,
+      "pares": [
+        "ADAUSDT",
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT"
+      ]
+    },
+    "generado": "2026-11-30",
+    "commit": "6cc7814 + cambios locales sin commitear",
+    "artefacto": "model.pkl",
+    "sha256": "c2a4234eec4edc092e587ae232f90ab99b6837e0fc3cd80ce046538520437aca"
+  }
+}

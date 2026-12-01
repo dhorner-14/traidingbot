@@ -1,0 +1,30 @@
+# Reconstrucción de una decisión real desde audit_log (WP-20)
+# Comando: .venv\Scripts\python scripts/reconstruct_decision.py 81 --db <base temporal de la repetición>
+# Repetición del 2026-11-30 con datos públicos de MEXC, clasificador congelado (contrato v2) y consejo con Ollama local (llama3.1:8b).
+# Solo evidencia de funcionamiento: no es evaluación del modelo (ver docs/REGISTRO_TE.md).
+
+Decisión 81 · BTCUSDT · modo replay · vela 2026-09-21 · registro #82 (hash 770641e1132408e9…)
+1. Velas cerradas usadas: 141 (open_time 1777852800000 → 1789948800000), sha256 ea5469cb6fee958c…; última [t, o, h, l, c, v] = [1789948800000, 81186.54, 87393.22, 80861.36, 86619.03, 12613.38818914]
+2. Modelo probabilidad logistica-platt-2026-11-30: salida 0.33888995476964434 vs umbral 0.3 → señal comprar
+   Variables: atr_rel=0.028622, bb_pctb=1.266, dist_sma20=0.097385, dist_sma50=0.17532, macd_hist_rel=0.0045961, r_t-0=0.066914, r_t-1=-0.00081068, r_t-10=0.0086215, r_t-11=-0.022293, r_t-12=-0.0017534, r_t-13=-0.0083334, r_t-14=-0.015248, r_t-15=0.0062807, r_t-16=0.0023608, r_t-17=-0.019908, r_t-18=0.050793, r_t-19=-0.0012131, r_t-2=0.004621, r_t-3=0.058234, r_t-4=0.0029973, r_t-5=0.0072962, r_t-6=-0.032772, r_t-7=0.017811, r_t-8=-0.0057814, r_t-9=0.00078417, rsi14=73.876, vol20=0.025725, vol_ratio20=1.8484
+3. Condiciones: cumplidas ['señal del modelo', 'cierre > SMA20', 'cierre > SMA50', 'volatilidad bajo su percentil 80%']; incumplidas []; régimen alcista/normal
+4. Riesgo (veto vinculante): ok · compra dentro de los límites
+5. Plan: entrada 86619.03 · SL 82900.18 · TP 94056.72 · monto 2697.8374835905506 · riesgo 125.0 USDT · RR neto 1.7798539696579232 · tamaño riesgo_fijo
+   Invalidación: Entrada pendiente inválida si un cierre diario cae bajo 82900.18 (nivel del SL) antes de llenarse; posición abierta: se invalida al tocar el SL.
+6. Consejo (con conflicto): score 0.250, p_modelo 0.33888995476964434, p_final 0.3969368131654988 → confirma (confirma pese al veto de sentimiento (score ≥ θ))
+   - tecnico: abstener (0.50, peso 0.25) prompt v1 · La probabilidad del modelo es moderada (0.3389), pero el RSI está en sobrecompra extrema (73.8757), lo que podría indicar una posible reversión. La volatilidad es baja, pero no hay otros indicadores a
+   - riesgo: confirmar (0.90, peso 0.25) prompt v1 · Riesgo en USDT moderado, relación riesgo/beneficio neta razonable y exposición baja.
+   - regimen: confirmar (0.90, peso 0.25) prompt v1 · Tendencia alcista ordenada con volatilidad normal, indicativos de un mercado en tendencia ascendente estable
+   - sentimiento: vetar (0.80, peso 0.25) prompt v1 · El índice Fear & Greed muestra un valor de 78, lo que corresponde a 'Extreme Greed', lo que sugiere que el mercado está en un estado de codicia extrema, lo que podría hacer que la entrada larga sea in
+7. Resultado: acción final comprar (ok: compra dentro de los límites); ejecuciones [('buy', 'executed', 86679.66332099999)]; órdenes de trabajo [('entry', 'filled'), ('stop_loss', 'active'), ('take_profit', 'active')]
+
+Comprobaciones:
+  [ok] cadena de hashes íntegra hasta el registro #82
+  [ok] señal «comprar» coherente con salida 0.3389 vs umbral 0.3
+  [ok] una compra exige que el riesgo la haya aprobado
+  [ok] plan completo antes de la orden: SL < entrada < TP
+  [ok] RR neto ≥ 1
+  [ok] todas las condiciones de entrada se cumplieron
+  [ok] el consejo confirmó la entrada
+  [ok] existe la orden de entrada resultante
+# código de salida: 0

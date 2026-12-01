@@ -1,0 +1,8 @@
+- main [ref=f2e3]:
+  - heading "Bot de trading · modo Paper" [level=1] [ref=f2e4]
+  - paragraph [ref=f2e5]: Simulación con dinero virtual. Datos públicos de MEXC; no se envía ninguna orden real.
+  - generic [ref=f2e6]:
+    - generic [ref=f2e7]: API key del backend
+    - textbox "API key del backend" [ref=f2e8]
+    - button "Conectar" [disabled] [ref=f2e9]
+  - paragraph [ref=f2e10]: La clave se define en el archivo .env del backend. Aquí solo se guarda en memoria mientras la pestaña esté abierta.

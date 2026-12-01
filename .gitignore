@@ -1,0 +1,16 @@
+.env
+*.db
+*.sqlite
+__pycache__/
+.pytest_cache/
+.venv/
+node_modules/
+dist/
+data/raw/
+*.log
+
+# Salidas sueltas de ejecuciones locales del notebook (las oficiales van en data/ y models/)
+notebooks/data/
+notebooks/outputs/
+notebooks/models/
+notebooks/figures/
