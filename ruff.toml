@@ -1,0 +1,13 @@
+# Lint del CI (WP-23): reglas clásicas de ruff (pyflakes + errores de pycodestyle). Sin reglas de estilo.
+line-length = 130
+target-version = "py312"
+extend-exclude = ["notebooks", "frontend", ".venv"]
+
+[lint]
+select = ["E4", "E7", "E9", "F"]
+# Estilo deliberado del proyecto: varias sentencias cortas por línea en pruebas, lambdas de una línea y `l_`/`l`.
+ignore = ["E702", "E731", "E741"]
+
+[lint.per-file-ignores]
+# Las pruebas importan el fixture `api` de test_api y pytest lo inyecta con el mismo nombre.
+"backend/tests/*" = ["F811", "F401"]

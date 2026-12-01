@@ -1,0 +1,17 @@
+# Consejo de agentes LLM (WP-13 a WP-15). El LLM solo CONFIRMA o VETA entradas candidatas que ya pasaron la
+# estrategia y el riesgo; nunca crea órdenes ni toca tamaños, SL, TP o límites. Ver docs/AGENTES.md.
+agents: [tecnico, riesgo, regimen, sentimiento]
+# Pesos iniciales parejos (el WP-17 los ajusta con una regla auditada). Se normalizan para sumar 1.
+weights: {tecnico: 0.25, riesgo: 0.25, regimen: 0.25, sentimiento: 0.25}
+# p_final = σ(logit(p_modelo) + beta·score); confirma si score ≥ theta y p_final ≥ p_min.
+# Valores neutros congelados: en VA hay muy pocas entradas candidatas para elegirlos (docs/AGENTES.md).
+beta: 1.0
+theta: 0.0
+timeout_s: 20            # por llamada al LLM
+deadline_s: 60           # total por decisión, incluidos reintentos y esperas (WP-15)
+failure_mode: fallback   # fallback: el bot sigue con la política de respaldo | pause: pausa decisiones nuevas
+fallback_policy: conservative   # conservative: sin entradas nuevas | rules: se aplica la acción candidata
+sentiment:
+  enabled: true
+  cache_hours: 6
+  timeout_s: 5
