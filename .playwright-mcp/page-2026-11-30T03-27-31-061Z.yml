@@ -1,0 +1,176 @@
+- generic [ref=f2e11]:
+  - banner [ref=f2e12]:
+    - generic [ref=f2e13]:
+      - heading "PAPER Bot de trading" [level=1] [ref=f2e14]:
+        - 'generic "Simulación con dinero virtual: no existe ninguna ruta de órdenes reales" [ref=f2e15]': PAPER
+        - text: Bot de trading
+      - paragraph [ref=f2e16]: Dinero virtual · datos públicos de MEXC · el LLM propone, el riesgo decide
+    - generic [ref=f2e17]:
+      - generic [ref=f2e18]: Detenido
+      - button "Iniciar" [ref=f2e19] [cursor=pointer]
+      - button "Pausar" [disabled] [ref=f2e20]
+      - button "Detener" [disabled] [ref=f2e21]
+  - generic [ref=f2e22]:
+    - group "Fuente de datos" [ref=f2e23]:
+      - button "En vivo" [pressed] [ref=f2e24] [cursor=pointer]
+      - button "Repetición histórica" [ref=f2e25] [cursor=pointer]
+    - button "Ejecutar ciclo ahora" [disabled] [ref=f2e26]
+    - button "Repetir últimos 20 días" [ref=f2e27] [cursor=pointer]
+    - button "Liquidar posiciones" [ref=f2e28] [cursor=pointer]
+  - generic [ref=f2e29]:
+    - complementary "Activos" [ref=f2e30]:
+      - generic [ref=f2e31]:
+        - generic [ref=f2e32]: Patrimonio total
+        - strong [ref=f2e33]: 50,000.00 USDT
+        - generic [ref=f2e34]: +0.00 % desde 50,000.00
+        - generic [ref=f2e35]: Aún no se revisa el mercado. Las decisiones son una por día, al cierre de la vela (00:00 UTC).
+      - list [ref=f2e36]:
+        - listitem [ref=f2e37]:
+          - button "BTC/USDT 12,500.00 En efectivo" [ref=f2e38] [cursor=pointer]:
+            - generic [ref=f2e39]: BTC/USDT
+            - generic [ref=f2e40]: 12,500.00
+            - generic [ref=f2e41]: En efectivo
+        - listitem [ref=f2e42]:
+          - button "ETH/USDT 12,500.00 En efectivo" [ref=f2e43] [cursor=pointer]:
+            - generic [ref=f2e44]: ETH/USDT
+            - generic [ref=f2e45]: 12,500.00
+            - generic [ref=f2e46]: En efectivo
+        - listitem [ref=f2e47]:
+          - button "SOL/USDT 12,500.00 En efectivo" [ref=f2e48] [cursor=pointer]:
+            - generic [ref=f2e49]: SOL/USDT
+            - generic [ref=f2e50]: 12,500.00
+            - generic [ref=f2e51]: En efectivo
+        - listitem [ref=f2e52]:
+          - button "ADA/USDT 12,500.00 En efectivo" [ref=f2e53] [cursor=pointer]:
+            - generic [ref=f2e54]: ADA/USDT
+            - generic [ref=f2e55]: 12,500.00
+            - generic [ref=f2e56]: En efectivo
+      - paragraph [ref=f2e57]: "Modelos: probabilidad logistica-platt-2026-11-30LLM local: llama3.1:8b ● disponible"
+    - main [ref=f2e58]:
+      - generic [ref=f2e59]:
+        - heading "Sin decisiones todavía" [level=2] [ref=f2e60]
+        - paragraph [ref=f2e61]: Pulsa Iniciar para operar en vivo (una decisión por vela diaria cerrada) o “Repetir últimos 20 días” para ver el sistema funcionando con datos históricos.
+      - region "Indicadores y posición" [ref=f2e62]:
+        - generic [ref=f2e63]:
+          - generic [ref=f2e64]: Prob. TP antes que SL
+          - strong [ref=f2e65]: —
+        - generic [ref=f2e66]:
+          - generic [ref=f2e67]: Distancia a SMA20
+          - strong [ref=f2e68]: —
+        - generic [ref=f2e69]:
+          - generic [ref=f2e70]: Volatilidad 20 días
+          - strong [ref=f2e71]: —
+        - generic [ref=f2e72]:
+          - generic [ref=f2e73]: Precio actual
+          - strong [ref=f2e74]: —
+        - generic [ref=f2e75]:
+          - generic [ref=f2e76]: Posición
+          - strong [ref=f2e77]: "0"
+        - generic [ref=f2e78]:
+          - generic [ref=f2e79]: Efectivo
+          - strong [ref=f2e80]: 12,500.00
+        - generic [ref=f2e81]:
+          - generic [ref=f2e82]: Patrimonio del símbolo
+          - strong [ref=f2e83]: 12,500.00
+      - generic [ref=f2e84]:
+        - heading "Riesgo (en vivo)" [level=3] [ref=f2e85]
+        - generic [ref=f2e86]:
+          - table [ref=f2e87]:
+            - rowgroup [ref=f2e88]:
+              - row [ref=f2e89]:
+                - columnheader "Límite" [ref=f2e90]
+                - columnheader "Actual" [ref=f2e91]
+                - columnheader "Tope" [ref=f2e92]
+                - columnheader "Estado" [ref=f2e93]
+            - rowgroup [ref=f2e94]:
+              - row [ref=f2e95]:
+                - cell "Pérdida diaria del portafolio" [ref=f2e96]
+                - cell "0.00 %" [ref=f2e97]
+                - cell "3.00 %" [ref=f2e98]
+                - cell "OK" [ref=f2e99]
+              - row [ref=f2e100]:
+                - cell "Drawdown diario" [ref=f2e101]
+                - cell "0.00 %" [ref=f2e102]
+                - cell "4.00 %" [ref=f2e103]
+                - cell "OK" [ref=f2e104]
+              - row [ref=f2e105]:
+                - cell "Drawdown desde el máximo" [ref=f2e106]
+                - cell "0.00 %" [ref=f2e107]
+                - cell "15.00 %" [ref=f2e108]
+                - cell "OK" [ref=f2e109]
+              - row [ref=f2e110]:
+                - cell "Pérdidas consecutivas" [ref=f2e111]
+                - cell "0" [ref=f2e112]
+                - cell "3" [ref=f2e113]
+                - cell "OK" [ref=f2e114]
+              - row [ref=f2e115]:
+                - cell "Posiciones abiertas" [ref=f2e116]
+                - cell "0" [ref=f2e117]
+                - cell "3" [ref=f2e118]
+                - cell "OK" [ref=f2e119]
+              - row [ref=f2e120]:
+                - cell "Pérdida diaria por par" [ref=f2e121]
+                - cell "—" [ref=f2e122]
+                - cell "5.00 %" [ref=f2e123]
+                - cell "OK" [ref=f2e124]
+          - generic [ref=f2e125]:
+            - button "Kill switch" [ref=f2e126] [cursor=pointer]
+            - button "Rearmar" [disabled] [ref=f2e127]
+          - paragraph [ref=f2e128]: "Un bloqueo impide comprar, nunca vender. Iniciar no desbloquea: rearmar es una acción explícita."
+      - generic [ref=f2e129]:
+        - heading "Desempeño del portafolio (en vivo)" [level=3] [ref=f2e130]
+        - generic [ref=f2e131]:
+          - note [ref=f2e132]: "Muestra pequeña: 0 operaciones cerradas (menos de 30). El acierto y sus derivados son muy inestables; lee el intervalo, no el punto."
+          - region "Métricas de desempeño" [ref=f2e133]:
+            - generic [ref=f2e134]:
+              - generic [ref=f2e135]: Acierto (IC 95 % Wilson)
+              - strong [ref=f2e136]: no definido
+              - generic [ref=f2e137]: sin operaciones
+            - generic [ref=f2e138]:
+              - generic [ref=f2e139]: Acierto de equilibrio
+              - strong [ref=f2e140]: no definido
+              - generic [ref=f2e141]: costo ida y vuelta 0.340 %
+            - generic [ref=f2e142]:
+              - generic [ref=f2e143]: Expectativa por operación
+              - strong [ref=f2e144]: no definido
+            - generic [ref=f2e145]:
+              - generic [ref=f2e146]: Profit factor
+              - strong [ref=f2e147]: no definido
+            - generic [ref=f2e148]:
+              - generic [ref=f2e149]: RR neto
+              - strong [ref=f2e150]: no definido
+            - generic [ref=f2e151]:
+              - generic [ref=f2e152]: Sharpe (diario, √365)
+              - strong [ref=f2e153]: no definido
+            - generic [ref=f2e154]:
+              - generic [ref=f2e155]: Drawdown máximo
+              - strong [ref=f2e156]: 0.0 %
+              - generic [ref=f2e157]: 0 velas
+            - generic [ref=f2e158]:
+              - generic [ref=f2e159]: Exposición al mercado
+              - strong [ref=f2e160]: no definido
+            - generic [ref=f2e161]:
+              - generic [ref=f2e162]: Costos totales
+              - strong [ref=f2e163]: 0.00 USDT
+              - generic [ref=f2e164]: comisión 0.00 · spread 0.00 · desliz. 0.00
+          - paragraph [ref=f2e165]: "Perfil de costos: academico. 0 operaciones cerradas en 0 velas. Las métricas incluyen comisiones, spread y deslizamiento."
+      - region "Gráfico de velas" [ref=f2e166]:
+        - heading "Velas de BTCUSDT con indicadores" [level=3] [ref=f2e167]
+        - generic [ref=f2e168]:
+          - generic "Cargando gráfico de velas" [ref=f2e169]
+          - paragraph [ref=f2e170]: Cargando velas de BTCUSDT…
+      - generic [ref=f2e171]:
+        - heading "Patrimonio de BTCUSDT" [level=3] [ref=f2e172]
+        - paragraph [ref=f2e173]: La curva aparece cuando haya al menos dos velas procesadas.
+      - generic [ref=f2e174]:
+        - heading "Últimas decisiones de BTCUSDT" [level=3] [ref=f2e175]
+        - paragraph [ref=f2e176]: Aún no hay decisiones en este modo.
+      - generic [ref=f2e177]:
+        - heading "Eventos y errores recientes" [level=3] [ref=f2e178]
+        - list [ref=f2e179]:
+          - listitem [ref=f2e180]:
+            - time [ref=f2e181]: 2026-11-30 03:26:36
+            - generic [ref=f2e182]: "Rearme manual (replay): bloqueos y racha reiniciados"
+          - listitem [ref=f2e183]:
+            - time [ref=f2e184]: 2026-11-30 03:26:36
+            - generic [ref=f2e185]: Datos del modo 'replay' reiniciados

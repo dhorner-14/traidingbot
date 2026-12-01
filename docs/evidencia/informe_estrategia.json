@@ -1,0 +1,216 @@
+{
+  "va": {
+    "protocolo": {
+      "rend_pct": 0.8154214760637934,
+      "resumen": {
+        "operaciones": 11,
+        "muestra_pequena": true,
+        "win_rate": 0.5454545454545454,
+        "win_rate_ic95": [
+          0.28008775568998817,
+          0.7872904245601196
+        ],
+        "expectativa_usdt": 37.06461254835372,
+        "expectativa_r": null,
+        "profit_factor": 1.7941896448577188,
+        "rr_neto": 1.4951580373814324,
+        "max_drawdown": 0.010035792274169857,
+        "max_drawdown_duracion_velas": 137,
+        "sharpe": 0.6272637034027628,
+        "rendimiento_total": 0.008154214760637934,
+        "exposicion": null,
+        "costos": {
+          "comisiones": 0,
+          "spread": 8.03,
+          "deslizamiento": 20.07,
+          "total": 28.1
+        }
+      },
+      "costos": {
+        "comisiones": 0,
+        "spread": 8.03,
+        "deslizamiento": 20.07,
+        "total": 28.1
+      },
+      "salidas": {
+        "tiempo": 4,
+        "stop_loss": 4,
+        "take_profit": 3
+      },
+      "equilibrio": {
+        "n": 11,
+        "W_bruto": 0.08924814564830048,
+        "L_bruto": 0.05018920539966818,
+        "costo_ida_vuelta": 0.0014,
+        "acierto_equilibrio": 0.36998124972928287,
+        "acierto_observado": 0.5454545454545454
+      },
+      "operaciones": 11
+    },
+    "academico": {
+      "rend_pct": 0.7075654309113721,
+      "resumen": {
+        "operaciones": 11,
+        "muestra_pequena": true,
+        "win_rate": 0.5454545454545454,
+        "win_rate_ic95": [
+          0.28008775568998817,
+          0.7872904245601196
+        ],
+        "expectativa_usdt": 32.16206504142654,
+        "expectativa_r": null,
+        "profit_factor": 1.683136783650705,
+        "rr_neto": 1.4026139863755875,
+        "max_drawdown": 0.009832812104772761,
+        "max_drawdown_duracion_velas": 137,
+        "sharpe": 0.5644699953581718,
+        "rendimiento_total": 0.007075654309113721,
+        "exposicion": null,
+        "costos": {
+          "comisiones": 44.36,
+          "spread": 7.73,
+          "deslizamiento": 19.33,
+          "total": 71.42
+        }
+      },
+      "costos": {
+        "comisiones": 44.36,
+        "spread": 7.73,
+        "deslizamiento": 19.33,
+        "total": 71.42
+      },
+      "salidas": {
+        "tiempo": 4,
+        "stop_loss": 4,
+        "take_profit": 3
+      },
+      "equilibrio": {
+        "n": 11,
+        "W_bruto": 0.08907462287977246,
+        "L_bruto": 0.05008413206220631,
+        "costo_ida_vuelta": 0.0034000000000000002,
+        "acierto_equilibrio": 0.3843389665602149,
+        "acierto_observado": 0.5454545454545454
+      },
+      "operaciones": 11
+    },
+    "mexc_verificar": {
+      "rend_pct": 0.7663786028490049,
+      "resumen": {
+        "operaciones": 11,
+        "muestra_pequena": true,
+        "win_rate": 0.5454545454545454,
+        "win_rate_ic95": [
+          0.28008775568998817,
+          0.7872904245601196
+        ],
+        "expectativa_usdt": 34.8353910385914,
+        "expectativa_r": null,
+        "profit_factor": 1.7429993175449245,
+        "rr_neto": 1.452499431287437,
+        "max_drawdown": 0.0099336800032107,
+        "max_drawdown_duracion_velas": 137,
+        "sharpe": 0.5996659878879953,
+        "rendimiento_total": 0.007663786028490049,
+        "exposicion": null,
+        "costos": {
+          "comisiones": 19.7,
+          "spread": 7.88,
+          "deslizamiento": 19.69,
+          "total": 47.27
+        }
+      },
+      "costos": {
+        "comisiones": 19.7,
+        "spread": 7.88,
+        "deslizamiento": 19.69,
+        "total": 47.27
+      },
+      "salidas": {
+        "tiempo": 4,
+        "stop_loss": 4,
+        "take_profit": 3
+      },
+      "equilibrio": {
+        "n": 11,
+        "W_bruto": 0.0894468470644554,
+        "L_bruto": 0.05013714222585547,
+        "costo_ida_vuelta": 0.0024000000000000002,
+        "acierto_equilibrio": 0.37638372776828427,
+        "acierto_observado": 0.5454545454545454
+      },
+      "operaciones": 11
+    }
+  },
+  "comprar_y_mantener": {
+    "protocolo": {
+      "patrimonio_final": 37804.05,
+      "rendimiento_neto_pct": -24.392,
+      "max_drawdown_pct": 48.567,
+      "max_drawdown_duracion_velas": 207,
+      "operaciones_cerradas": 4,
+      "win_rate_pct": 0.0,
+      "win_rate_ic95_pct": [
+        0.0,
+        49.0
+      ],
+      "muestra_pequena": true,
+      "expectativa_usdt": -3048.99,
+      "profit_factor": 0.0,
+      "rr_neto": null,
+      "sharpe": -0.06,
+      "costos_totales": 61.4547,
+      "comisiones": 0,
+      "acciones_rechazadas": 0,
+      "latencia_media_ms": null,
+      "pasos": 345,
+      "mae_rmse": "no aplica"
+    },
+    "academico": {
+      "patrimonio_final": 37728.17,
+      "rendimiento_neto_pct": -24.544,
+      "max_drawdown_pct": 48.569,
+      "max_drawdown_duracion_velas": 207,
+      "operaciones_cerradas": 4,
+      "win_rate_pct": 0.0,
+      "win_rate_ic95_pct": [
+        0.0,
+        49.0
+      ],
+      "muestra_pequena": true,
+      "expectativa_usdt": -3067.96,
+      "profit_factor": 0.0,
+      "rr_neto": null,
+      "sharpe": -0.062,
+      "costos_totales": 149.1103,
+      "comisiones": 87.7155,
+      "acciones_rechazadas": 0,
+      "latencia_media_ms": null,
+      "pasos": 345,
+      "mae_rmse": "no aplica"
+    },
+    "mexc_verificar": {
+      "patrimonio_final": 37766.08,
+      "rendimiento_neto_pct": -24.468,
+      "max_drawdown_pct": 48.568,
+      "max_drawdown_duracion_velas": 207,
+      "operaciones_cerradas": 4,
+      "win_rate_pct": 0.0,
+      "win_rate_ic95_pct": [
+        0.0,
+        49.0
+      ],
+      "muestra_pequena": true,
+      "expectativa_usdt": -3058.48,
+      "profit_factor": 0.0,
+      "rr_neto": null,
+      "sharpe": -0.061,
+      "costos_totales": 105.3035,
+      "comisiones": 43.879,
+      "acciones_rechazadas": 0,
+      "latencia_media_ms": null,
+      "pasos": 345,
+      "mae_rmse": "no aplica"
+    }
+  }
+}

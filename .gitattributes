@@ -1,2 +1,3 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Los prompts se verifican por sha256 de sus bytes: sin conversión de fin de línea (WP-12).
+backend/prompts/*.md -text
+backend/prompts/MANIFEST.json -text

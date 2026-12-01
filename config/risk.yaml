@@ -1,0 +1,43 @@
+# Parámetros de riesgo y simulación. El LLM NO puede modificarlos.
+# Solo se cambian editando este archivo o con PUT /api/config/risk (requiere API key).
+initial_capital: 50000        # unidades de USDT, repartidas en partes iguales entre los símbolos
+symbols: [BTCUSDT, ETHUSDT, SOLUSDT, ADAUSDT]
+# Costos (ver docs/COSTOS.md). Perfil elegido por el autor: academico (0.10 % por lado), el más conservador.
+#   protocolo       0 % / 0 %          (protocolo del curso para el agente)
+#   academico       0.10 % / 0.10 %    (supuesto académico de la práctica)
+#   mexc_verificar  0 % / 0.05 %       (API pública exchangeInfo de MEXC, consultada el 2026-11-29)
+#   personalizado   define maker_fee_rate y taker_fee_rate aquí
+cost_profile: academico
+spread_bps: 2                 # SUPUESTO: medio spread por lado en órdenes de mercado (se mide en el WP-22)
+# WP-22: fixed = deslizamiento fijo (backtest y repetición); book = en vivo, el costo de mercado sale del libro
+# público (VWAP vs precio medio). En vivo siempre se MIDE el deslizamiento real (orders.slip_real_bps).
+slippage_model: fixed
+slippage_bps: 5               # SUPUESTO académico de deslizamiento: 5 puntos base por ejecución de mercado
+max_position_fraction: 1.0    # fracción del efectivo de cada símbolo que puede entrar en una compra
+max_total_exposure: 0.90      # máximo del patrimonio total invertido en cripto
+max_daily_loss: 0.05          # pérdida máxima por vela diaria en un símbolo: bloquea las compras de ESE símbolo
+# Límites del portafolio (WP-6): al alcanzarlos se bloquean las compras de TODOS los símbolos hasta rearmar.
+max_daily_loss_portfolio: 0.03  # pérdida del patrimonio total en el día (cierre anterior → ahora)
+max_daily_drawdown: 0.04      # caída del patrimonio total desde el máximo del día
+max_drawdown: 0.15            # caída del patrimonio total desde su máximo histórico
+max_open_positions: 3         # posiciones abiertas (o entradas pendientes) a la vez; no bloquea, solo limita
+max_consecutive_losses: 3     # pérdidas seguidas que activan el bloqueo global
+max_data_age_hours: 36        # antigüedad máxima de la última vela cerrada
+# Tamaño de posición (WP-5, docs/TAMANO.md). Riesgo = pérdida si se toca el SL, incluidos costos de ida y vuelta.
+sizing:
+  risk_per_trade_pct: 0.01    # riesgo fijo: 1 % del patrimonio de la bolsa por operación
+  kelly_min_trades: 30        # operaciones cerradas necesarias antes de usar Kelly
+  kelly_fraction: 0.5         # Kelly fraccional (≤ ½) sobre la cota inferior de Wilson del acierto
+  kelly_f_max: 0.02           # techo de la fracción arriesgada con Kelly
+  max_order_notional: 12500   # monto máximo por orden (USDT)
+  max_risk_at_sl_pct: 0.02    # pérdida máxima en el SL: 2 % del patrimonio de la bolsa
+# Reglas por par. qty_step = baseSizePrecision de /api/v3/exchangeInfo de MEXC (consultado el 2026-11-29).
+# price_tick = 10^-quotePrecision de la misma respuesta (MEXC no publica PRICE_FILTER/tickSize para estos pares).
+# min_notional: MEXC informa quoteAmountPrecision "1" (monto mínimo; la documentación no aclara la unidad), así que
+# se usa 5 USDT como mínimo conservador.
+# delta: umbral de señal elegido con VA en el notebook (sustituye estos valores por los tuyos).
+symbol_rules:
+  BTCUSDT: {qty_step: 0.000001, price_tick: 0.01,   min_notional: 5, delta: 0.001}
+  ETHUSDT: {qty_step: 0.0001,   price_tick: 0.01,   min_notional: 5, delta: 0.001}
+  SOLUSDT: {qty_step: 0.01,     price_tick: 0.01,   min_notional: 5, delta: 0.001}
+  ADAUSDT: {qty_step: 0.1,      price_tick: 0.0001, min_notional: 5, delta: 0.001}
